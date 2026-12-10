@@ -1,0 +1,8 @@
+node_modules/
+whisper.cpp/
+out/
+*.wav
+
+# Personal media (account details in clips) - kept local only
+public/clips/
+public/voiceover/
