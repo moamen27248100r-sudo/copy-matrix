@@ -51,19 +51,61 @@ def save(name: str, x: np.ndarray, peak: float = 0.9) -> None:
     print("wrote", OUT / f"{name}.mp3")
 
 
-def whoosh() -> np.ndarray:
-    tt = t(0.55)
+def sweep(seconds: float, lo: float, hi: float, power: float, width: float, env_power: float, down: bool = False) -> np.ndarray:
+    """Noise through a moving band-pass (the basis of every whoosh)."""
+    tt = t(seconds)
     noise = RNG.standard_normal(tt.size)
-    # sweep a band-pass from low to high by processing chunks
     out = np.zeros_like(noise)
     chunk = 512
     for i in range(0, noise.size, chunk):
         p = i / noise.size
-        center = 300 + 5200 * p ** 1.6
-        seg = bandpass(noise[max(0, i - 2048): i + chunk], center * 0.6, center * 1.4)
+        p = 1 - p if down else p
+        center = lo + (hi - lo) * p ** power
+        seg = bandpass(noise[max(0, i - 2048): i + chunk], center * (1 - width), center * (1 + width))
         out[i: i + chunk] = seg[-min(chunk, noise.size - i):]
-    env = np.sin(np.pi * np.clip(tt / 0.55, 0, 1)) ** 2.2
+    env = np.sin(np.pi * np.clip(tt / seconds, 0, 1)) ** env_power
     return out * env
+
+
+def whoosh_1() -> np.ndarray:
+    return sweep(0.55, 300, 5500, 1.6, 0.4, 2.2)
+
+
+def whoosh_2() -> np.ndarray:
+    """Lower, longer, falling."""
+    return sweep(0.75, 180, 2600, 1.2, 0.35, 1.6, down=True)
+
+
+def whoosh_3() -> np.ndarray:
+    """Airy, wide, quick swell."""
+    tt = t(0.45)
+    x = sweep(0.45, 800, 7000, 2.0, 0.55, 3.0)
+    return x + 0.15 * np.sin(2 * np.pi * (220 + 400 * tt) * tt) * np.sin(np.pi * tt / 0.45) ** 3
+
+
+def swipe() -> np.ndarray:
+    """Short bright swipe with a fast attack."""
+    tt = t(0.28)
+    x = sweep(0.28, 1500, 9000, 1.0, 0.3, 1.0)
+    return x * np.exp(-tt * 6)
+
+
+def soft_transition() -> np.ndarray:
+    """Gentle airy breath with a soft low tone."""
+    tt = t(0.9)
+    air = lowpass(sweep(0.9, 400, 2200, 1.0, 0.5, 2.0), 3000)
+    tone = np.sin(2 * np.pi * 196 * tt) * np.sin(np.pi * tt / 0.9) ** 2 * 0.25
+    return air + tone
+
+
+def zoom_in() -> np.ndarray:
+    """Soft rising swell for camera zooms."""
+    tt = t(0.6)
+    freq = 260 * 2 ** (1.2 * tt / 0.6)
+    tone = np.sin(2 * np.pi * np.cumsum(freq) / SR) * 0.3
+    air = sweep(0.6, 500, 4000, 1.5, 0.4, 1.2)
+    env = (tt / 0.6) ** 1.5 * np.exp(-np.clip(tt - 0.5, 0, None) * 40)
+    return (air + tone) * env
 
 
 def pop() -> np.ndarray:
@@ -175,10 +217,13 @@ def music(seconds: float = 84.0, bpm: float = 84.0) -> np.ndarray:
 
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
-    save("whoosh", whoosh(), 0.8)
+    for name, fn in [("whoosh_1", whoosh_1), ("whoosh_2", whoosh_2), ("whoosh_3", whoosh_3),
+                     ("swipe", swipe), ("soft_transition", soft_transition), ("zoom_in", zoom_in)]:
+        save(name, fn(), 0.8)
     save("pop", pop(), 0.8)
     save("tick", tick(), 0.6)
     save("impact", impact(), 0.95)
     save("riser", riser(), 0.8)
     save("click", click(), 0.7)
-    save("music", music(), 0.7)
+    if not (OUT / "music.mp3").exists():
+        save("music", music(), 0.7)

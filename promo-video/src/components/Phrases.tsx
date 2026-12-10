@@ -3,52 +3,70 @@ import type { Page, Phrase, Token } from "../types";
 import { useGlobalFrame } from "../lib/scene-context";
 import { entrance, exitUp } from "../lib/anim";
 import { countText, finalNum } from "../lib/count";
-import { fitSize, isLatin } from "../lib/text";
+import { estimateWidth, fitSize, isLatin } from "../lib/text";
 import { CAIRO, COLORS, FPS, SAFE, SAFE_W } from "../lib/theme";
 
-const tokenFinal = (t: Token) => (t.num ? finalNum(t.num) : t.text);
+/** Words of a phrase appear one after another, this far apart (s). */
+const STAGGER = 0.07;
+const MAX_W = SAFE_W - 40;
+const GAP = 0.3;
 
-type Row = { tokens: Token[]; hero: boolean; size: number };
+const isBig = (t: Token) => Boolean(t.hero || t.num || t.accent);
+const weightOf = (t: Token): 700 | 900 => (isBig(t) ? 900 : 700);
+const finalText = (t: Token) => (t.num ? finalNum(t.num) : t.text);
 
-/** Split a phrase into rows: words before the hero, the hero, words after (natural RTL order). */
-const layoutPhrase = (phrase: Phrase, small: number, hero: number): Row[] => {
-  const hi = phrase.findIndex((t) => t.hero);
-  const groups: { tokens: Token[]; hero: boolean }[] =
-    hi < 0
-      ? [{ tokens: phrase, hero: false }]
-      : [
-          { tokens: phrase.slice(0, hi), hero: false },
-          { tokens: [phrase[hi]], hero: true },
-          { tokens: phrase.slice(hi + 1), hero: false },
-        ];
-  return groups
-    .filter((g) => g.tokens.length > 0)
-    .map((g) => {
-      const text = g.tokens.map(tokenFinal).join("  ");
-      return { ...g, size: fitSize(text, g.hero ? hero : small, SAFE_W) };
-    });
+type Laid = { token: Token; size: number; width: number };
+type Line = Laid[];
+
+/** Greedy RTL line breaking of one phrase (keeps phrase order). */
+const breakLines = (tokens: Laid[]): Line[] => {
+  const lines: Line[] = [[]];
+  let w = 0;
+  for (const t of tokens) {
+    const add = t.width + (lines[lines.length - 1].length ? t.size * GAP : 0);
+    if (w + add > MAX_W && lines[lines.length - 1].length) {
+      lines.push([t]);
+      w = t.width;
+    } else {
+      lines[lines.length - 1].push(t);
+      w += add;
+    }
+  }
+  return lines;
 };
 
-const rowHeight = (r: Row) => r.size * (r.hero ? 1.12 : 1.32);
+const layout = (phrase: Phrase, small: number, hero: number, k: number): Line[] =>
+  breakLines(
+    phrase.map((token) => {
+      const wanted = Math.max(56, Math.round((isBig(token) ? hero : small) * k));
+      const size = fitSize(finalText(token), wanted, MAX_W, 56, weightOf(token));
+      return { token, size, width: estimateWidth(finalText(token), size, weightOf(token)) };
+    }),
+  );
 
-const Word: React.FC<{ token: Token; size: number; hero: boolean }> = ({ token, size, hero }) => {
+const lineHeight = (l: Line) => Math.max(...l.map((t) => t.size)) * 1.25;
+
+const Word: React.FC<{ laid: Laid; showAt: number }> = ({ laid, showAt }) => {
   const frame = useGlobalFrame();
-  const local = frame - Math.round(token.at * FPS) + 1;
+  const { token, size } = laid;
+  const local = frame - Math.round(showAt * FPS);
   const visible = local >= 0;
   const e = entrance(Math.max(0, local));
+  // Emphasis when the word is actually spoken (if it appeared earlier with its phrase).
+  const spoken = frame / FPS - token.at;
+  const bump = token.at - showAt > 0.12 && spoken >= 0 && spoken < 0.3 ? Math.sin((Math.PI * spoken) / 0.3) * 0.06 : 0;
   const text = token.num ? countText(token.num, frame) : token.text;
-  const latin = isLatin(text);
-  const color = hero ? COLORS.blue : COLORS.ink;
+  const color = token.num || token.accent ? COLORS.blue : token.hero ? COLORS.ink : COLORS.taupe;
   return (
     <span
-      dir={latin ? "ltr" : "rtl"}
+      dir={isLatin(text) ? "ltr" : "rtl"}
       style={{
         display: "inline-block",
         unicodeBidi: "isolate",
         opacity: visible ? e.opacity : 0,
-        scale: visible ? e.scale : 0.8,
+        scale: (visible ? e.scale : 0.8) + bump,
         filter: visible && e.blur > 0.2 ? `blur(${e.blur.toFixed(2)}px)` : undefined,
-        fontWeight: hero ? 900 : 700,
+        fontWeight: weightOf(token),
         fontSize: size,
         color,
         fontVariantNumeric: "tabular-nums",
@@ -60,8 +78,9 @@ const Word: React.FC<{ token: Token; size: number; hero: boolean }> = ({ token, 
 };
 
 /**
- * Shows the scene's pages inside a vertical band. Max 2 phrases at once, line under line,
- * centered vertically, RTL. Each page exits with a fast blur-out upward when the next arrives.
+ * Pages of meaningful 2-4 word phrases inside a vertical band, centred, RTL.
+ * A phrase appears complete (fast word stagger) when its first word is spoken; the key word
+ * pulses when it is spoken. Pages leave with a quick blur-out upward.
  */
 export const Phrases: React.FC<{
   pages: Page[];
@@ -70,6 +89,7 @@ export const Phrases: React.FC<{
   hero: number;
 }> = ({ pages, region, small, hero }) => {
   const frame = useGlobalFrame();
+  const height = region.bottom - region.top;
   return (
     <>
       {pages.map((page, i) => {
@@ -80,13 +100,15 @@ export const Phrases: React.FC<{
           return null;
         }
         const ex = frame >= outF ? exitUp(frame - outF) : { opacity: 1, blur: 0, dy: 0 };
-        const height = region.bottom - region.top;
-        let rows = page.phrases.map((p) => layoutPhrase(p, small, hero));
-        const total = (rs: Row[][]) => rs.flat().reduce((s, r) => s + rowHeight(r), 0) + (rs.length - 1) * 30;
-        const k = Math.min(1, height / total(rows));
-        if (k < 1) {
-          rows = rows.map((rs) => rs.map((r) => ({ ...r, size: Math.max(56, Math.floor(r.size * k)) })));
+        // Auto-fit: shrink until all lines of all phrases fit the band.
+        let k = 1;
+        let laid = page.phrases.map((p) => layout(p, small, hero, k));
+        const total = () => laid.flat().reduce((s, l) => s + lineHeight(l), 0) + (laid.length - 1) * 16;
+        while (total() > height && k > 0.4) {
+          k -= 0.05;
+          laid = page.phrases.map((p) => layout(p, small, hero, k));
         }
+        let idx = 0;
         return (
           <div
             key={i}
@@ -102,30 +124,32 @@ export const Phrases: React.FC<{
               flexDirection: "column",
               justifyContent: "center",
               alignItems: "center",
-              gap: 30,
+              gap: 16,
               fontFamily: CAIRO,
               opacity: ex.opacity,
               translate: `0 ${ex.dy}px`,
               filter: ex.blur > 0.2 ? `blur(${ex.blur.toFixed(2)}px)` : undefined,
             }}
           >
-            {rows.map((phraseRows, pi) => (
+            {laid.map((lines, pi) => (
               <div key={pi} style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
-                {phraseRows.map((r, ri) => (
+                {lines.map((line, li) => (
                   <div
-                    key={ri}
+                    key={li}
                     style={{
                       display: "flex",
                       flexDirection: "row",
+                      alignItems: "baseline",
                       justifyContent: "center",
-                      gap: r.size * 0.28,
-                      lineHeight: r.hero ? 1.12 : 1.32,
+                      gap: Math.min(...line.map((t) => t.size)) * GAP,
+                      lineHeight: 1.25,
                       whiteSpace: "nowrap",
                     }}
                   >
-                    {r.tokens.map((t, ti) => (
-                      <Word key={ti} token={t} size={r.size} hero={r.hero} />
-                    ))}
+                    {line.map((t, ti) => {
+                      const showAt = page.at + STAGGER * idx++;
+                      return <Word key={ti} laid={t} showAt={showAt} />;
+                    })}
                   </div>
                 ))}
               </div>
@@ -136,3 +160,4 @@ export const Phrases: React.FC<{
     </>
   );
 };
+

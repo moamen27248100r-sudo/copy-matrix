@@ -1,10 +1,10 @@
 import React from "react";
 import { interpolate } from "remotion";
 import { useGlobalFrame } from "../lib/scene-context";
-import { clamp, easeOut, entrance, popSpring, span } from "../lib/anim";
+import { clamp, easeOut, popSpring, span } from "../lib/anim";
 import { countText } from "../lib/count";
-import type { NumSpec, PillItem } from "../types";
-import { CAIRO, COLORS, FPS, SHADOW, STROKE, WIDTH } from "../lib/theme";
+import type { NumSpec } from "../types";
+import { CAIRO, COLORS, FPS, SHADOW, STROKE } from "../lib/theme";
 import { Icon } from "./Icons";
 
 /** Entrance of any illustration part: spring scale 0.85 -> 1, blur 12 -> 0, rise 30 px. */
@@ -221,45 +221,3 @@ export const Label: React.FC<{
 
 export const Count: React.FC<{ num: NumSpec }> = ({ num }) => <>{countText(num, useGlobalFrame())}</>;
 
-/** Centred white pill with a counting blue number, used over clips. */
-export const Pill: React.FC<PillItem> = ({ y, at, text, num }) => {
-  const frame = useGlobalFrame();
-  const local = frame - Math.round(at * FPS) + 1;
-  if (local < 0) return null;
-  const e = entrance(local);
-  return (
-    <div
-      dir="rtl"
-      lang="ar"
-      style={{
-        position: "absolute",
-        left: WIDTH / 2,
-        top: y,
-        translate: "-50% -50%",
-        scale: e.scale,
-        opacity: e.opacity,
-        filter: e.blur > 0.3 ? `blur(${e.blur.toFixed(2)}px)` : undefined,
-        padding: "16px 52px",
-        borderRadius: 999,
-        background: COLORS.card,
-        boxShadow: SHADOW,
-        fontFamily: CAIRO,
-        fontWeight: 700,
-        fontSize: 64,
-        lineHeight: 1.25,
-        color: COLORS.ink,
-        whiteSpace: "nowrap",
-        display: "flex",
-        gap: 22,
-        alignItems: "center",
-      }}
-    >
-      {num ? (
-        <span dir="ltr" style={{ unicodeBidi: "isolate", color: COLORS.blue, fontWeight: 900, fontVariantNumeric: "tabular-nums" }}>
-          {countText(num, frame)}
-        </span>
-      ) : null}
-      <span>{text}</span>
-    </div>
-  );
-};

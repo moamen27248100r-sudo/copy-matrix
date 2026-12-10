@@ -5,13 +5,14 @@ export const { fontFamily: CAIRO } = loadCairo("normal", {
   subsets: ["arabic", "latin"],
 });
 
-/** Colour system designed for the warm beige paper background. */
+/** Colour system: warm, muted, designed to sit on the beige paper as one design. */
 export const COLORS = {
-  ink: "#0F1B3D", // main text, outlines
-  inkSoft: "rgba(15,27,61,0.65)", // secondary words
-  inkFaint: "rgba(15,27,61,0.10)", // tracks, placeholders, grid
-  blue: "#1E4FD8", // hero words, brand shapes
-  blueSoft: "rgba(30,79,216,0.12)",
+  ink: "#1B2338", // hero words, main shapes (deep charcoal navy)
+  taupe: "#7A7265", // supporting words
+  inkSoft: "rgba(27,35,56,0.55)", // secondary lines
+  inkFaint: "rgba(27,35,56,0.10)", // tracks, placeholders, grid
+  blue: "#1E3A8A", // accent: numbers + at most one key word per scene (muted navy-blue)
+  blueSoft: "rgba(30,58,138,0.12)",
   green: "#16A34A", // profit only
   red: "#DC2626", // loss only
   card: "#FFFFFF",
