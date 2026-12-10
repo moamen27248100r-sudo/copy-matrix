@@ -1,511 +1,501 @@
-import type { Bg } from "./lib/theme";
-import type { TransitionKind } from "./components/SceneShell";
-import type { IconName } from "./components/Icons";
+import type { Item, NumSpec, Page, Phrase, SceneDef, Token, Note } from "./types";
 import { w } from "./lib/words";
 
-/** A kinetic word. `hero` = the one huge key word of the scene. */
-export type WordItem = {
-  kind: "word";
-  text: string;
-  at: number;
-  x?: number;
-  y?: number;
-  hero?: boolean;
-  size?: number;
-  red?: boolean;
-};
-export type CardItem = { kind: "card"; icon: IconName; at: number; x?: number; y?: number; size?: number; dim?: boolean };
-export type LineItem = { kind: "line"; d: string; at: number; length: number; width?: number; white?: boolean };
-export type PillItem = { kind: "pill"; text: string; at: number; y: number };
-export type ClipItem = { kind: "clip"; src: string; at: number; clipFrom: number; y?: number; width?: number };
-export type UiItem = { kind: "ui"; at: number; typeAt: number; clickAt: number; y?: number };
-export type ImpactItem = { kind: "impact"; at: number };
-
-export type Item = WordItem | CardItem | LineItem | PillItem | ClipItem | UiItem | ImpactItem;
-
-export type SceneDef = {
-  name: string;
-  /** Cut-in time (s) on the voiceover timeline. */
-  start: number;
-  bg: Bg;
-  /** Transition used to enter this scene (ignored for the first scene). */
-  enter: TransitionKind;
-  items: Item[];
-};
-
-const LEAD = 0.13; // cut slightly before the first word of the scene
+/* ---------- helpers ---------- */
+const LEAD = 0.13;
 const cut = (seg: number, i: number) => Math.max(0, w(seg, i) - LEAD);
-
-const word = (text: string, at: number, x = 0, y = 0, extra: Partial<WordItem> = {}): WordItem => ({
-  kind: "word",
-  text,
+const T = (text: string, at: number): Token => ({ text, at });
+const H = (text: string, at: number): Token => ({ text, at, hero: true });
+const N = (at: number, to: number, opts: Partial<NumSpec> = {}): Token => ({
+  text: "",
   at,
-  x,
-  y,
-  ...extra,
-});
-const hero = (text: string, at: number, y = 0, size?: number, x = 0): WordItem => ({
-  kind: "word",
-  text,
-  at,
-  x,
-  y,
   hero: true,
-  size,
+  num: { to, at, ...opts },
+});
+const page = (...phrases: Phrase[]): Page => ({
+  at: Math.min(...phrases.flat().map((t) => t.at)),
+  phrases,
 });
 
-/** SVG arc path (degrees clockwise from 12 o'clock), frame pixel coordinates. */
-const arc = (cx: number, cy: number, r: number, deg: number) => {
-  const a = ((deg - 90) * Math.PI) / 180;
-  const x = cx + r * Math.cos(a);
-  const y = cy + r * Math.sin(a);
-  return { d: `M ${cx} ${cy - r} A ${r} ${r} 0 ${deg > 180 ? 1 : 0} 1 ${x.toFixed(1)} ${y.toFixed(1)}`, length: (r * deg * Math.PI) / 180 };
-};
-const ring80 = arc(540, 1020, 300, 288);
+/* ---------- layouts ---------- */
+const TEXT_TOP = { top: 250, bottom: 900 };
+const CLIP_TEXT = { top: 250, bottom: 600 };
+const TEXT_SIZES = { small: 80, hero: 240 };
+const CLIP_SIZES = { small: 66, hero: 200 };
+const FRAME = { x: 90, y: 640, w: 900, h: 930 };
 
-export const SCENES: SceneDef[] = [
+const circlePath = (cx: number, cy: number, r: number) => ({
+  d: `M ${cx} ${cy - r} A ${r} ${r} 0 1 1 ${cx - 0.1} ${cy - r}`,
+  length: 2 * Math.PI * r,
+});
+
+/* ---------- clip 2 trade list (frame at 11.4 s): 10 trades, 8 wins + 2 losses ---------- */
+const rowY = (i: number) => 291 + 118.4 * i;
+const WIN_ROWS = [1, 2, 3, 4, 5, 6, 7, 9];
+const LOSS_ROWS = [0, 8];
+const winTimes = WIN_ROWS.map((_, k) => 31.55 + k * 0.3);
+const lossTimes = [w(10, 7), w(10, 8) + 0.05];
+const listNotes: Note[] = [
+  ...WIN_ROWS.flatMap((r, k): Note[] => [
+    { kind: "box", x: 676, y: rowY(r) - 30, w: 200, h: 62, tone: "green", at: winTimes[k] },
+    { kind: "badge", x: 636, y: rowY(r) + 2, win: true, at: winTimes[k] },
+  ]),
+  ...LOSS_ROWS.flatMap((r, k): Note[] => [
+    { kind: "box", x: 676, y: rowY(r) - 30, w: 200, h: 62, tone: "red", at: lossTimes[k] },
+    { kind: "badge", x: 636, y: rowY(r) + 2, win: false, at: lossTimes[k] },
+  ]),
+];
+
+const ring = circlePath(540, 1230, 235);
+
+const RAW_SCENES: SceneDef[] = [
   {
-    name: "01 Hook 80%",
+    name: "01 Hook — 80% weekly",
     start: 0,
-    bg: "B",
     enter: "blur",
+    region: TEXT_TOP,
+    ...TEXT_SIZES,
+    pages: [
+      page(
+        [T("أرباح", w(0, 0)), T("بتوصل", w(0, 1)), N(w(0, 2), 80, { suffix: "%" })],
+        [H("بالأسبوع", w(0, 4)), T("الواحد", w(0, 5))],
+      ),
+    ],
     items: [
-      word("أرباح", w(0, 0), 230, -330, { size: 88 }),
-      word("بتوصل", w(0, 1), -170, -250, { size: 88 }),
-      hero("80%", w(0, 2), 0, 340),
-      word("بالأسبوع", w(0, 4), 200, 270, { size: 88 }),
-      word("الواحد", w(0, 5), -210, 330, { size: 88 }),
+      { kind: "lineChart", x: 130, y: 1010, w: 820, h: 480, at: 0.25, dur: 2.7 },
+      { kind: "impact", at: w(0, 2) + 0.8 },
     ],
   },
   {
     name: "02 بعد الربح والخسارة",
     start: cut(1, 0),
-    bg: "A",
     enter: "whip",
+    region: TEXT_TOP,
+    ...TEXT_SIZES,
+    pages: [page([T("بعد", w(1, 0)), H("الربح", w(1, 1)), T("والخسارة", w(1, 2))])],
     items: [
-      word("بعد", w(1, 0), 250, -240, { red: true }),
-      hero("الربح", w(1, 1), 0, 270),
-      word("والخسارة", w(1, 2), -170, 250, { red: true }),
+      { kind: "card", icon: "up", x: 750, y: 1200, size: 300, at: w(1, 1), tone: "green" },
+      { kind: "card", icon: "down", x: 330, y: 1200, size: 300, at: w(1, 2), tone: "red" },
+      { kind: "line", d: "M 750 1370 C 750 1520 330 1520 330 1370", length: 560, at: w(1, 2) + 0.1 },
     ],
   },
   {
     name: "03 مستحيل",
     start: cut(2, 0),
-    bg: "C",
     enter: "blur",
+    region: TEXT_TOP,
+    ...TEXT_SIZES,
+    pages: [
+      page(
+        [T("أغلب", w(2, 0)), T("الناس", w(2, 1)), T("بتشوف", w(2, 2)), H("هالرقم", w(2, 3))],
+        [T("وبتقول", w(2, 4)), H("مستحيل", w(2, 5))],
+      ),
+    ],
     items: [
-      word("أغلب", w(2, 0), 240, -430),
-      word("الناس", w(2, 1), -150, -370),
-      word("بتشوف", w(2, 2), 220, -210),
-      word("هالرقم", w(2, 3), -210, -150),
-      word("وبتقول", w(2, 4), 190, 30),
-      hero("مستحيل", w(2, 5), 290, 250),
+      { kind: "card", icon: "user", x: 810, y: 1360, size: 240, at: w(2, 0) },
+      { kind: "card", icon: "user", x: 540, y: 1360, size: 240, at: w(2, 0) + 0.15 },
+      { kind: "card", icon: "user", x: 270, y: 1360, size: 240, at: w(2, 0) + 0.3 },
+      { kind: "card", icon: "question", x: 810, y: 1110, size: 130, at: w(2, 5) },
+      { kind: "card", icon: "question", x: 540, y: 1110, size: 130, at: w(2, 5) + 0.15 },
+      { kind: "card", icon: "question", x: 270, y: 1110, size: 130, at: w(2, 5) + 0.3 },
     ],
   },
   {
     name: "04 الحقيقة",
     start: cut(3, 0),
-    bg: "A",
     enter: "whip",
+    region: TEXT_TOP,
+    ...TEXT_SIZES,
+    pages: [page([T("بس", w(3, 0)), H("الحقيقة", w(3, 1))], [T("إنو", w(3, 2)), T("ورا", w(3, 3)), H("هالرقم", w(3, 4))])],
     items: [
-      word("بس", w(3, 0), 280, -310),
-      hero("الحقيقة", w(3, 1), -60, 250),
-      word("إنو", w(3, 2), 240, 210),
-      word("ورا", w(3, 3), 40, 210),
-      word("هالرقم", w(3, 4), -220, 300),
+      { kind: "card", icon: "search", x: 540, y: 1240, size: 320, at: w(3, 0) + 0.1 },
+      { kind: "scan", x: 200, w: 680, y1: 1060, y2: 1420, at: w(3, 1), until: 10.5 },
+      { kind: "line", d: "M 370 1240 L 110 1240", length: 260, at: w(3, 4) },
+      { kind: "line", d: "M 710 1240 L 970 1240", length: 260, at: w(3, 4) },
     ],
   },
   {
-    name: "05 معادلة",
+    name: "05 معادلة واضحة",
     start: cut(3, 5),
-    bg: "B",
     enter: "zoom",
+    region: TEXT_TOP,
+    ...TEXT_SIZES,
+    pages: [page([T("في", w(3, 5)), H("معادلة", w(3, 6)), T("واضحة", w(3, 7))])],
     items: [
-      word("في", w(3, 5), 220, -240),
-      hero("معادلة", w(3, 6), 0, 260),
-      word("واضحة", w(3, 7), -170, 250),
+      { kind: "tile", x: 800, y: 1220, w: 230, h: 230, at: w(3, 6), text: "×", size: 120 },
+      { kind: "tile", x: 540, y: 1220, w: 230, h: 230, at: w(3, 6) + 0.15, text: "−", size: 120 },
+      { kind: "tile", x: 280, y: 1220, w: 230, h: 230, at: w(3, 6) + 0.3, text: "=", size: 120 },
+      { kind: "line", d: "M 950 1410 L 130 1410", length: 820, at: w(3, 7) },
     ],
   },
   {
-    name: "06 نظام",
+    name: "06 نظام ما منتنازل عنه",
     start: cut(3, 8),
-    bg: "C",
     enter: "blur",
+    region: TEXT_TOP,
+    ...TEXT_SIZES,
+    pages: [page([H("ونظام", w(3, 8)), T("ما منتنازل", w(3, 9))], [T("عنه", w(3, 11)), T("بأي", w(3, 12)), H("صفقة", w(3, 13))])],
     items: [
-      hero("ونظام", w(3, 8), -220, 270),
-      word("ما", w(3, 9), 300, 70),
-      word("منتنازل", w(3, 10), 80, 70),
-      word("عنه", w(3, 11), -200, 70),
-      word("بأي", w(3, 12), 170, 230),
-      word("صفقة", w(3, 13), -40, 230),
+      { kind: "card", icon: "lock", x: 540, y: 1230, size: 300, at: w(3, 8) + 0.05 },
+      { kind: "line", d: ring.d, length: ring.length, at: w(3, 10) },
+      { kind: "pulse", from: [540, 995], to: [540, 995], at: w(3, 12), dur: 1 },
     ],
   },
   {
-    name: "07 القاعدة الأولى",
+    name: "07 CLIP 1 — القاعدة الأولى / 3% / 10% / 5x",
     start: cut(4, 0),
-    bg: "B",
     enter: "whip",
+    region: CLIP_TEXT,
+    ...CLIP_SIZES,
+    pages: [
+      page([T("القاعدة", w(4, 0)), H("الأولى", w(4, 1))]),
+      page([T("ما منخاطر", w(5, 0)), T("بأكتر من", w(5, 2)), N(w(5, 4), 3, { suffix: "%" })]),
+      page([T("بالصفقة", w(5, 6)), H("الواحدة", w(5, 7))]),
+      page([T("وبالمقابل", w(6, 0)), H("الهدف", w(6, 1))]),
+      page([T("بيوصل", w(6, 2)), N(w(6, 3), 10, { suffix: "%" }), T("وأكتر", w(6, 5))]),
+      page([T("صفقة", w(7, 1)), H("رابحة", w(7, 2)), T("وحدة", w(7, 3))]),
+      page([T("بتغطي", w(7, 4)), N(w(7, 5), 3), T("صفقات خاسرة", w(7, 6))]),
+    ],
     items: [
-      word("القاعدة", w(4, 0), 0, -260),
-      hero("الأولى", w(4, 1), 20, 280),
+      {
+        kind: "clip",
+        ...FRAME,
+        at: cut(4, 0),
+        sources: [
+          { from: cut(4, 0), src: "clips/clip-1.mp4", video: { clipFrom: 0 } },
+          { from: cut(4, 0) + 1.0, src: "clips/stills/c1-chart.png" },
+          { from: cut(7, 0), src: "clips/clip-1.mp4", video: { clipFrom: 2.55 } },
+          { from: cut(7, 0) + 0.85, src: "clips/stills/c1-trade.png" },
+        ],
+        camera: [
+          { at: cut(4, 0), cx: 440, cy: 860, z: 1.02 },
+          { at: w(5, 0) - 0.1, cx: 330, cy: 1230, z: 1.55 },
+          { at: w(6, 0) - 0.1, cx: 440, cy: 735, z: 1.02 },
+          { at: cut(7, 0) + 0.45, cx: 440, cy: 520, z: 1.02 },
+          { at: w(7, 4) - 0.1, cx: 655, cy: 600, z: 2.0 },
+        ],
+        notes: [
+          // Rule 1 — risk: stop-loss -62.77 USD vs entry
+          { kind: "box", x: 4, y: 1274, w: 384, h: 52, tone: "red", at: w(5, 1), until: cut(7, 0) },
+          { kind: "box", x: 4, y: 1122, w: 300, h: 42, tone: "blue", at: w(5, 2), until: cut(7, 0) },
+          { kind: "bracket", x: 470, y1: 1143, y2: 1312, tone: "red", at: w(5, 3), until: cut(7, 0) },
+          { kind: "label", x: 560, y: 1228, tone: "red", at: w(5, 4), until: cut(7, 0), num: { to: 3, at: w(5, 4), prefix: "−", suffix: "%" }, size: 64 },
+          // target: take-profit +336.27 USD
+          { kind: "box", x: 4, y: 287, w: 392, h: 50, tone: "green", at: w(6, 1), until: cut(7, 0) },
+          { kind: "bracket", x: 640, y1: 1143, y2: 324, tone: "green", at: w(6, 2), until: cut(7, 0) },
+          { kind: "label", x: 730, y: 735, tone: "green", at: w(6, 3), until: cut(7, 0), num: { to: 10, at: w(6, 3), prefix: "+", suffix: "%" }, size: 64 },
+          // one winning trade: +332.19 covers the losses (5x the -62.77 risk)
+          { kind: "box", x: 700, y: 558, w: 150, h: 62, tone: "green", at: w(7, 1) },
+          { kind: "circle", cx: 775, cy: 590, rx: 88, ry: 56, at: w(7, 3) },
+          { kind: "label", x: 580, y: 440, tone: "blue", at: w(7, 4) + 0.1, num: { to: 5, at: w(7, 4) + 0.1, suffix: "x" }, size: 96 },
+          { kind: "badge", x: 520, y: 760, win: false, at: w(7, 5) },
+          { kind: "badge", x: 640, y: 760, win: false, at: w(7, 5) + 0.15 },
+          { kind: "badge", x: 760, y: 760, win: false, at: w(7, 5) + 0.3 },
+          { kind: "path", d: "M 775 662 L 775 705 L 500 705", length: 320, tone: "green", at: w(7, 7) },
+        ],
+      },
     ],
   },
   {
-    name: "08 مخاطرة 3%",
-    start: cut(5, 0),
-    bg: "A",
-    enter: "zoom",
-    items: [
-      { kind: "line", d: "M 540 0 L 540 380", at: w(5, 0), length: 380 },
-      { kind: "card", icon: "shield", at: w(5, 0) + 0.15, y: -480 },
-      word("منخاطر", w(5, 1), 180, -200),
-      word("بأكتر", w(5, 2), -180, -200),
-      hero("3%", w(5, 4), 60, 320),
-      word("بالصفقة", w(5, 6), 160, 320),
-      word("الواحدة", w(5, 7), -170, 320),
-    ],
-  },
-  {
-    name: "09 الهدف 10%",
-    start: cut(6, 0),
-    bg: "C",
-    enter: "whip",
-    items: [
-      { kind: "card", icon: "target", at: w(6, 0), y: -460 },
-      word("وبالمقابل", w(6, 0), 200, -180),
-      word("الهدف", w(6, 1), -230, -180),
-      hero("10%", w(6, 3), 100, 320),
-      word("وأكتر", w(6, 5), -150, 380),
-    ],
-  },
-  {
-    name: "10 صفقة رابحة وحدة",
-    start: cut(7, 0),
-    bg: "A",
-    enter: "blur",
-    items: [
-      { kind: "card", icon: "up", at: w(7, 1), y: -400, size: 260 },
-      word("صفقة", w(7, 1), 190, -80),
-      hero("رابحة", w(7, 2), 160, 270),
-      word("وحدة", w(7, 3), -170, 390),
-    ],
-  },
-  {
-    name: "11 بتغطي تلات",
-    start: cut(7, 4),
-    bg: "C",
-    enter: "whip",
-    items: [
-      word("بتغطي", w(7, 4), 0, -470),
-      hero("تلات", w(7, 5), -220, 270),
-      { kind: "card", icon: "down", at: w(7, 5), x: 280, y: 330, size: 190 },
-      { kind: "card", icon: "down", at: w(7, 5) + 0.15, x: 0, y: 330, size: 190 },
-      { kind: "card", icon: "down", at: w(7, 5) + 0.3, x: -280, y: 330, size: 190 },
-      word("صفقات", w(7, 6), 150, 30),
-      word("خاسرة", w(7, 7), -150, 30),
-    ],
-  },
-  {
-    name: "12 القاعدة التانية",
+    name: "08 القاعدة التانية",
     start: cut(8, 0),
-    bg: "B",
     enter: "zoom",
+    region: TEXT_TOP,
+    ...TEXT_SIZES,
+    pages: [page([T("القاعدة", w(8, 0)), H("التانية", w(8, 1))])],
     items: [
-      word("القاعدة", w(8, 0), 0, -260),
-      hero("التانية", w(8, 1), 20, 270),
+      { kind: "card", icon: "target", x: 540, y: 1230, size: 320, at: w(8, 0) + 0.05 },
+      { kind: "line", d: "M 110 1230 L 370 1230", length: 260, at: w(8, 1) },
+      { kind: "line", d: "M 970 1230 L 710 1230", length: 260, at: w(8, 1) },
+      { kind: "pulse", from: [110, 1230], to: [370, 1230], at: w(8, 1) + 0.3, dur: 0.8 },
+      { kind: "pulse", from: [970, 1230], to: [710, 1230], at: w(8, 1) + 0.3, dur: 0.8 },
     ],
   },
   {
-    name: "13 نسبة نجاح 80%",
+    name: "09 CLIP 2 — 80% / 8 رابحين و2 خاسرين",
     start: cut(9, 0),
-    bg: "C",
     enter: "blur",
+    region: { top: 250, bottom: 525 },
+    ...CLIP_SIZES,
+    pages: [
+      page([T("نسبة", w(9, 0)), T("نجاح", w(9, 1)), T("صفقاتنا", w(9, 2)), N(w(9, 3), 80, { suffix: "%" })]),
+      page([T("من كل", w(10, 1)), N(w(10, 3), 10), T("صفقات", w(10, 4))]),
+      page([N(w(10, 5), 8), T("رابحين", w(10, 6))]),
+      page([N(w(10, 7), 2), T("بس خاسرين", w(10, 8))]),
+    ],
     items: [
-      word("نسبة", w(9, 0), 230, -460),
-      word("نجاح", w(9, 1), 30, -460),
-      word("صفقاتنا", w(9, 2), -200, -460),
-      { kind: "line", d: ring80.d, length: ring80.length, at: w(9, 3), width: 5 },
-      hero("80%", w(9, 3), 60, 250),
+      {
+        kind: "clip",
+        x: 188,
+        y: 640,
+        w: 704,
+        h: 930,
+        at: cut(9, 0),
+        sources: [
+          { from: cut(9, 0), src: "clips/clip-2.mp4", video: { clipFrom: 8.4 } },
+          { from: cut(9, 0) + 2.95, src: "clips/stills/c2-list10.png" },
+        ],
+        camera: [{ at: cut(9, 0), cx: 440, cy: 846, z: 0.8 }],
+        notes: listNotes,
+      },
+      { kind: "counter", x: 540, y: 586, at: 31.4, wins: winTimes, losses: lossTimes },
     ],
   },
   {
-    name: "14 من كل عشر",
-    start: cut(10, 0),
-    bg: "A",
-    enter: "whip",
-    items: [
-      word("من", w(10, 1), 220, -290),
-      word("كل", w(10, 2), 60, -290),
-      hero("عشر", w(10, 3), 0, 320),
-      word("صفقات", w(10, 4), -160, 290),
-    ],
-  },
-  {
-    name: "15 تمانية واتنين",
-    start: cut(10, 5),
-    bg: "C",
-    enter: "blur",
-    items: [
-      hero("تمانية", w(10, 5), -430, 230),
-      word("رابحين", w(10, 6), 170, -200),
-      word("واتنين", w(10, 7), -160, -200),
-      word("بس", w(10, 8), 90, -80),
-      word("خاسرين", w(10, 9), -110, -80),
-      ...[0, 1, 2, 3, 4, 5, 6, 7].map(
-        (i): CardItem => ({
-          kind: "card",
-          icon: "check",
-          at: w(10, 5) + i * 0.15,
-          x: 340 - (i % 5) * 170,
-          y: 190 + Math.floor(i / 5) * 180,
-          size: 140,
-        }),
-      ),
-      ...[8, 9].map(
-        (i, k): CardItem => ({
-          kind: "card",
-          icon: "x",
-          at: w(10, 7) + k * 0.15,
-          x: 340 - (i % 5) * 170,
-          y: 190 + Math.floor(i / 5) * 180,
-          size: 140,
-          dim: true,
-        }),
-      ),
-    ],
-  },
-  {
-    name: "16 قوة المعادلة",
+    name: "10 قوة المعادلة",
     start: cut(11, 0),
-    bg: "B",
     enter: "whip",
+    region: TEXT_TOP,
+    ...TEXT_SIZES,
+    pages: [page([T("وهون", w(11, 0)), H("بتبين", w(11, 1))], [T("قوة", w(11, 2)), H("المعادلة", w(11, 3))])],
     items: [
-      word("وهون", w(11, 0), 220, -300),
-      word("بتبين", w(11, 1), -160, -300),
-      word("قوة", w(11, 2), 0, -130),
-      hero("المعادلة", w(11, 3), 130, 240),
+      { kind: "line", d: "M 100 1240 L 380 1240", length: 280, at: w(11, 0) + 0.1 },
+      { kind: "line", d: "M 980 1240 L 700 1240", length: 280, at: w(11, 0) + 0.1 },
+      { kind: "card", icon: "equals", x: 540, y: 1240, size: 300, at: w(11, 2) },
+      { kind: "pulse", from: [100, 1240], to: [380, 1240], at: w(11, 1), dur: 0.7 },
+      { kind: "pulse", from: [980, 1240], to: [700, 1240], at: w(11, 1), dur: 0.7 },
     ],
   },
   {
-    name: "17 8 × 10% = 80%",
+    name: "11 8 صفقات × 10% = 80%",
     start: cut(12, 0),
-    bg: "A",
     enter: "zoom",
+    region: TEXT_TOP,
+    ...TEXT_SIZES,
+    pages: [page([N(w(12, 0), 8), T("صفقات", w(12, 1))], [T("بيعطوا", w(12, 4)), N(w(12, 5), 80, { suffix: "%" })])],
     items: [
-      word("8 صفقات", w(12, 0), 190, -330),
-      word("× 10%", w(12, 2), -210, -330),
-      word("بيعطوا", w(12, 4), 0, -160),
-      hero("+80%", w(12, 5), 110, 320),
+      {
+        kind: "ratio",
+        x: 540,
+        y: 1050,
+        gap: 108,
+        size: 88,
+        at: w(12, 0),
+        marks: Array.from({ length: 8 }, (_, k) => ({ win: true, at: w(12, 0) + 0.12 + k * 0.12 })),
+      },
+      { kind: "line", d: "M 540 1100 L 540 1215", length: 115, at: w(12, 2) - 0.1 },
+      { kind: "tile", x: 540, y: 1320, w: 470, h: 210, at: w(12, 2), num: { to: 10, at: w(12, 2), prefix: "×", suffix: "%" }, tone: "green" },
+      { kind: "line", d: "M 540 1425 L 540 1540", length: 115, at: w(12, 5) },
     ],
   },
   {
-    name: "18 2 × 3% = 6%",
+    name: "12 صفقتين × 3% = 6%",
     start: cut(13, 0),
-    bg: "C",
     enter: "whip",
+    region: TEXT_TOP,
+    ...TEXT_SIZES,
+    pages: [page([N(w(13, 0), 2), T("خاسرين", w(13, 1))], [T("بياخدوا", w(13, 4)), N(w(13, 5), 6, { suffix: "%" }), T("بس", w(13, 7))])],
     items: [
-      word("صفقتين", w(13, 0), 290, -340),
-      word("خاسرين", w(13, 1), 30, -340),
-      word("× 3%", w(13, 2), -250, -340),
-      word("بياخدوا", w(13, 4), 0, -170),
-      hero("6%", w(13, 5), 90, 330),
-      word("بس", w(13, 7), 0, 340),
+      {
+        kind: "ratio",
+        x: 540,
+        y: 1050,
+        gap: 150,
+        size: 110,
+        at: w(13, 0),
+        marks: [
+          { win: false, at: w(13, 0) + 0.15 },
+          { win: false, at: w(13, 1) },
+        ],
+      },
+      { kind: "line", d: "M 540 1110 L 540 1215", length: 105, at: w(13, 2) - 0.1 },
+      { kind: "tile", x: 540, y: 1320, w: 470, h: 210, at: w(13, 2), num: { to: 3, at: w(13, 2), prefix: "×", suffix: "%" }, tone: "red" },
+      { kind: "line", d: "M 540 1425 L 540 1540", length: 115, at: w(13, 5) },
+      { kind: "riser", at: w(14, 1) - 1.75 },
     ],
   },
   {
-    name: "19 الصافي 74% (IMPACT)",
+    name: "13 الصافي 74% (biggest reveal)",
     start: cut(14, 0),
-    bg: "B",
     enter: "zoom",
+    region: TEXT_TOP,
+    ...TEXT_SIZES,
+    pages: [page([T("والصافي", w(14, 0)), N(w(14, 1), 74, { suffix: "%" })], [T("من", w(14, 4)), N(w(14, 5), 10), T("صفقات", w(14, 6))])],
     items: [
-      word("والصافي", w(14, 0), 0, -310),
-      hero("74%", w(14, 1), 0, 370),
-      { kind: "impact", at: w(14, 1) },
-      word("من", w(14, 4), 200, 300),
-      word("عشر", w(14, 5), 40, 300),
-      word("صفقات", w(14, 6), -170, 300),
+      { kind: "tile", x: 750, y: 1080, w: 300, h: 140, at: w(14, 0) + 0.05, text: "+80%", tone: "green", size: 80 },
+      { kind: "tile", x: 330, y: 1080, w: 300, h: 140, at: w(14, 0) + 0.25, text: "−6%", tone: "red", size: 80 },
+      { kind: "line", d: "M 750 1150 L 540 1260", length: 240, at: w(14, 1) },
+      { kind: "line", d: "M 330 1150 L 540 1260", length: 240, at: w(14, 1) },
+      { kind: "card", icon: "equals", x: 540, y: 1280, size: 110, at: w(14, 1) + 0.3 },
+      {
+        kind: "ratio",
+        x: 540,
+        y: 1450,
+        gap: 86,
+        size: 72,
+        at: w(14, 1) + 0.4,
+        marks: Array.from({ length: 10 }, (_, k) => ({ win: k < 8, at: w(14, 4) + k * 0.09 })),
+      },
+      { kind: "impact", at: w(14, 1) + 0.8 },
     ],
   },
   {
-    name: "20 خمس أيام",
+    name: "14 CLIP 2 — 5 أيام / 1–3 صفقات",
     start: cut(15, 0),
-    bg: "C",
     enter: "blur",
+    region: CLIP_TEXT,
+    ...CLIP_SIZES,
+    pages: [],
     items: [
-      hero("5", w(15, 1), -260, 380),
-      { kind: "pill", text: "أيام تداول بالأسبوع", at: w(15, 2), y: 200 },
+      { kind: "pill", y: 345, at: w(15, 1), text: "أيام تداول بالأسبوع", num: { to: 5, at: w(15, 1) } },
+      { kind: "pill", y: 510, at: w(15, 6), text: "صفقات باليوم", num: { from: 1, to: 3, at: w(15, 7), prefix: "1–" } },
+      {
+        kind: "clip",
+        ...FRAME,
+        at: cut(15, 0),
+        sources: [{ from: cut(15, 0), src: "clips/clip-2.mp4", video: { clipFrom: 2.0 } }],
+        camera: [{ at: cut(15, 0), cx: 440, cy: 760, z: 1.02 }],
+        notes: [],
+      },
+      { kind: "scan", x: 110, w: 860, y1: 680, y2: 1530, at: w(15, 0), until: cut(15, 10) },
     ],
   },
   {
-    name: "21 1–3 صفقات باليوم",
-    start: cut(15, 5),
-    bg: "A",
-    enter: "whip",
-    items: [
-      word("ومن", w(15, 5), 220, -280),
-      word("صفقة", w(15, 6), 30, -280),
-      hero("1–3", w(15, 7), 0, 320),
-      word("صفقات", w(15, 8), 150, 280),
-      word("باليوم", w(15, 9), -160, 280),
-    ],
-  },
-  {
-    name: "22 كل أسبوع",
+    name: "15 بنهاية كل أسبوع",
     start: cut(15, 10),
-    bg: "B",
-    enter: "zoom",
-    items: [
-      word("بنوصل", w(15, 10), 220, -290),
-      word("بنهاية", w(15, 11), -160, -290),
-      word("كل", w(15, 12), 0, -120),
-      hero("أسبوع", w(15, 13), 120, 270),
-    ],
+    enter: "whip",
+    region: TEXT_TOP,
+    ...TEXT_SIZES,
+    pages: [page([T("بنوصل", w(15, 10)), T("بنهاية", w(15, 11)), T("كل", w(15, 12)), H("أسبوع", w(15, 13))])],
+    items: [{ kind: "bars", x: 140, y: 990, w: 800, h: 520, at: w(15, 10) + 0.05, values: [0.32, 0.47, 0.6, 0.76, 0.95] }],
   },
   {
-    name: "23 80% وأكتر",
+    name: "16 80% وأكتر",
     start: cut(15, 14),
-    bg: "A",
-    enter: "blur",
+    enter: "zoom",
+    region: TEXT_TOP,
+    ...TEXT_SIZES,
+    pages: [page([T("لأرباح", w(15, 14)), T("بتوصل", w(15, 15)), N(w(15, 16), 80, { suffix: "%" }), T("وأكتر", w(15, 18))])],
     items: [
-      word("لأرباح", w(15, 14), 200, -300),
-      word("بتوصل", w(15, 15), -170, -300),
-      hero("80%", w(15, 16), 0, 340),
-      { kind: "line", d: "M 790 1140 L 290 1140", at: w(15, 17), length: 500, width: 6 },
-      word("وأكتر", w(15, 18), 0, 320),
+      { kind: "gauge", cx: 540, cy: 1255, r: 290, pct: 0.8, at: w(15, 16) },
+      { kind: "card", icon: "up", x: 540, y: 1255, size: 210, at: w(15, 14) + 0.05, tone: "green" },
+      { kind: "impact", at: w(15, 16) + 0.8 },
     ],
   },
   {
-    name: "24 مو كلام نظري",
+    name: "17 مو كلام نظري",
     start: cut(16, 0),
-    bg: "C",
-    enter: "whip",
+    enter: "blur",
+    region: TEXT_TOP,
+    ...TEXT_SIZES,
+    pages: [page([T("وهاد", w(16, 0)), T("مو", w(16, 1)), T("كلام", w(16, 2)), H("نظري", w(16, 3))])],
     items: [
-      word("وهاد", w(16, 0), 220, -270),
-      word("مو", w(16, 1), 60, -270),
-      word("كلام", w(16, 2), -150, -270),
-      hero("نظري", w(16, 3), 30, 280),
-      { kind: "line", d: "M 810 1000 L 270 1000", at: w(16, 3) + 0.2, length: 540, width: 8, white: true },
+      { kind: "strike", x1: 260, x2: 820, y: 645, at: w(16, 3) + 0.25 },
+      { kind: "card", icon: "doc", x: 540, y: 1250, size: 320, at: w(16, 0) + 0.05 },
+      { kind: "card", icon: "check", x: 700, y: 1100, size: 130, at: w(16, 3), tone: "green" },
     ],
   },
   {
-    name: "25 كليب 1 — نتائجنا موثقة",
+    name: "18 CLIP 2 — نتائجنا موثقة / آخر سنة",
     start: cut(17, 0),
-    bg: "A",
-    enter: "blur",
-    items: [
-      { kind: "clip", src: "clips/clip-1.mp4", at: w(17, 0), clipFrom: 0, y: 200, width: 540 },
-      word("نتائجنا", w(17, 1), 190, -790, { size: 60 }),
-      word("الحقيقية", w(17, 2), -170, -790, { size: 60 }),
-      hero("موثقة", w(17, 3), -590, 190),
-    ],
-  },
-  {
-    name: "26 كليب 2 — يوم بيوم",
-    start: cut(17, 4),
-    bg: "C",
     enter: "whip",
+    region: CLIP_TEXT,
+    ...CLIP_SIZES,
+    pages: [
+      page([T("نتائجنا", w(17, 1)), H("الحقيقية", w(17, 2))]),
+      page([H("موثقة", w(17, 3)), T("يوم بيوم", w(17, 4))]),
+      page([H("وأسبوع", w(17, 6)), T("بأسبوع", w(17, 7))]),
+      page([T("ولآخر", w(18, 0)), H("سنة", w(18, 1)), T("كاملة", w(18, 2))]),
+    ],
     items: [
-      { kind: "clip", src: "clips/clip-2.mp4", at: w(17, 4), clipFrom: 1.5, y: 200, width: 540 },
-      word("يوم", w(17, 4), 250, -800, { size: 60 }),
-      hero("بيوم", w(17, 5), -590, 190),
-      word("وأسبوع", w(17, 6), 20, -800, { size: 60 }),
-      word("بأسبوع", w(17, 7), -230, -800, { size: 60 }),
+      {
+        kind: "clip",
+        ...FRAME,
+        at: cut(17, 0),
+        sources: [
+          { from: cut(17, 0), src: "clips/clip-2.mp4", video: { clipFrom: 8.57 } },
+          { from: w(18, 0) - 0.05, src: "clips/stills/c2-lastyear.png" },
+        ],
+        camera: [
+          { at: cut(17, 0), cx: 440, cy: 760, z: 1.02 },
+          { at: 62.4, cx: 440, cy: 1180, z: 1.02 },
+          { at: w(18, 0) - 0.2, cx: 440, cy: 800, z: 1.02 },
+        ],
+        notes: [
+          { kind: "box", x: 6, y: 1540, w: 868, h: 58, tone: "green", at: w(17, 6), until: w(18, 0) - 0.2 },
+          { kind: "circle", cx: 440, cy: 891, rx: 405, ry: 62, at: w(18, 1) },
+          { kind: "badge", x: 781, y: 891, win: true, at: w(18, 2) },
+        ],
+      },
+      { kind: "scan", x: 110, w: 860, y1: 680, y2: 1530, at: w(17, 0), until: 62.3 },
     ],
   },
   {
-    name: "27 كليب 2 — آخر سنة",
-    start: cut(18, 0),
-    bg: "A",
-    enter: "blur",
-    items: [
-      { kind: "clip", src: "clips/clip-2.mp4", at: w(18, 0), clipFrom: 11.87, y: 200, width: 540 },
-      word("ولآخر", w(18, 0), 210, -790, { size: 60 }),
-      hero("سنة", w(18, 1), -590, 200),
-      word("كاملة", w(18, 2), -210, -790, { size: 60 }),
-    ],
-  },
-  {
-    name: "28 واجهة — كل صفقة منفتحها",
+    name: "19 نسخ الصفقات لكل عميل",
     start: cut(19, 0),
-    bg: "C",
     enter: "zoom",
+    region: TEXT_TOP,
+    ...TEXT_SIZES,
+    pages: [
+      page([T("وكل", w(19, 0)), H("صفقة", w(19, 1)), T("منفتحها", w(19, 2))], [T("على", w(19, 3)), H("حسابنا", w(19, 4))]),
+      page([T("بتتنفذ", w(19, 5)), H("تلقائياً", w(19, 6))]),
+      page([T("على حساب", w(19, 7)), T("كل", w(19, 9)), H("عميل", w(19, 10))], [T("عم", w(19, 11)), H("ينسخنا", w(19, 12))]),
+      page([T("بنفس", w(19, 13)), H("النسبة", w(19, 14))], [T("ونفس", w(19, 15)), H("النتيجة", w(19, 16))]),
+    ],
     items: [
-      { kind: "ui", at: w(19, 0), typeAt: w(19, 0) + 0.3, clickAt: w(19, 4) + 0.15, y: 200 },
-      word("وكل", w(19, 0), 260, -800, { size: 60 }),
-      hero("صفقة", w(19, 1), -610, 190),
-      word("منفتحها", w(19, 2), -230, -800, { size: 60 }),
-      word("على", w(19, 3), 110, -430, { size: 60 }),
-      word("حسابنا", w(19, 4), -80, -430, { size: 60 }),
+      { kind: "card", icon: "chart", x: 540, y: 1020, size: 190, at: w(19, 1) },
+      { kind: "line", d: "M 540 1115 L 240 1325", length: 366, at: w(19, 5) },
+      { kind: "line", d: "M 540 1115 L 540 1325", length: 210, at: w(19, 5) },
+      { kind: "line", d: "M 540 1115 L 840 1325", length: 366, at: w(19, 5) },
+      { kind: "card", icon: "user", x: 840, y: 1420, size: 190, at: w(19, 6) },
+      { kind: "card", icon: "user", x: 540, y: 1420, size: 190, at: w(19, 6) + 0.15 },
+      { kind: "card", icon: "user", x: 240, y: 1420, size: 190, at: w(19, 6) + 0.3 },
+      { kind: "pulse", from: [540, 1115], to: [240, 1325], at: w(19, 6), dur: 0.9 },
+      { kind: "pulse", from: [540, 1115], to: [540, 1325], at: w(19, 6), dur: 0.9 },
+      { kind: "pulse", from: [540, 1115], to: [840, 1325], at: w(19, 6), dur: 0.9 },
+      { kind: "card", icon: "check", x: 915, y: 1345, size: 86, at: w(19, 14), tone: "green" },
+      { kind: "card", icon: "check", x: 615, y: 1345, size: 86, at: w(19, 14) + 0.15, tone: "green" },
+      { kind: "card", icon: "check", x: 315, y: 1345, size: 86, at: w(19, 14) + 0.3, tone: "green" },
     ],
   },
   {
-    name: "29 تلقائياً",
-    start: cut(19, 5),
-    bg: "B",
-    enter: "whip",
-    items: [
-      { kind: "card", icon: "bolt", at: w(19, 5), y: -330, size: 240 },
-      word("بتتنفذ", w(19, 5), 0, -20),
-      hero("تلقائياً", w(19, 6), 220, 240),
-    ],
-  },
-  {
-    name: "30 كل عميل عم ينسخنا",
-    start: cut(19, 7),
-    bg: "C",
-    enter: "blur",
-    items: [
-      { kind: "line", d: "M 540 0 L 540 330", at: w(19, 7), length: 330 },
-      { kind: "card", icon: "chart", at: w(19, 7) + 0.1, y: -530, size: 200 },
-      { kind: "line", d: "M 540 530 C 540 700 240 680 240 860", at: w(19, 9), length: 420 },
-      { kind: "line", d: "M 540 530 L 540 860", at: w(19, 9), length: 330 },
-      { kind: "line", d: "M 540 530 C 540 700 840 680 840 860", at: w(19, 9), length: 420 },
-      { kind: "card", icon: "user", at: w(19, 10), x: 300, y: 0, size: 180 },
-      { kind: "card", icon: "user", at: w(19, 10) + 0.15, x: 0, y: 0, size: 180 },
-      { kind: "card", icon: "user", at: w(19, 10) + 0.3, x: -300, y: 0, size: 180 },
-      word("على", w(19, 7), 200, 250),
-      word("حساب", w(19, 8), 30, 250),
-      word("كل", w(19, 9), -150, 250),
-      hero("عميل", w(19, 10), 470, 220),
-      word("عم", w(19, 11), 140, 700),
-      word("ينسخنا", w(19, 12), -70, 700),
-    ],
-  },
-  {
-    name: "31 نفس النتيجة",
-    start: cut(19, 13),
-    bg: "A",
-    enter: "whip",
-    items: [
-      word("بنفس", w(19, 13), 220, -290),
-      word("النسبة", w(19, 14), -160, -290),
-      word("ونفس", w(19, 15), 0, -120),
-      hero("النتيجة", w(19, 16), 140, 250),
-    ],
-  },
-  {
-    name: "32 كليب 2 — النتائج قدامك + الرابط",
+    name: "20 CLIP 2 — النتائج قدامك / الرابط / قرر بنفسك",
     start: cut(20, 0),
-    bg: "C",
-    enter: "zoom",
-    items: [
-      { kind: "clip", src: "clips/clip-2.mp4", at: w(20, 0), clipFrom: 17.4, y: 40, width: 440 },
-      word("النتائج", w(20, 0), 190, -810, { size: 56 }),
-      word("كلها", w(20, 1), -170, -810, { size: 56 }),
-      hero("قدامك", w(20, 2), -620, 170),
-      { kind: "pill", text: "بالرابط تحت الفيديو ↓", at: w(20, 3), y: 730 },
-    ],
-  },
-  {
-    name: "33 قرر بنفسك",
-    start: cut(21, 0),
-    bg: "B",
     enter: "blur",
+    region: CLIP_TEXT,
+    ...CLIP_SIZES,
+    pages: [
+      page([T("النتائج كلها", w(20, 0)), H("قدامك", w(20, 2))]),
+      page([H("بالرابط", w(20, 3)), T("تحت الفيديو", w(20, 4))]),
+      page([T("شوفها", w(21, 0)), H("بعينك", w(21, 1))]),
+      page([T("وقرر", w(21, 2)), H("بنفسك", w(21, 3))]),
+    ],
     items: [
-      word("شوفها", w(21, 0), 200, -300),
-      word("بعينك", w(21, 1), -170, -300),
-      word("وقرر", w(21, 2), 0, -120),
-      hero("بنفسك", w(21, 3), 140, 270),
+      {
+        kind: "clip",
+        ...FRAME,
+        at: cut(20, 0),
+        sources: [
+          { from: cut(20, 0), src: "clips/clip-2.mp4", video: { clipFrom: 22.6 } },
+          { from: cut(20, 0) + 0.7, src: "clips/stills/c2-acctB.png" },
+          { from: cut(21, 0) - 0.3, src: "clips/clip-2.mp4", video: { clipFrom: 24.85 } },
+          { from: cut(21, 0) + 0.6, src: "clips/stills/c2-channel.png" },
+        ],
+        camera: [
+          { at: cut(20, 0), cx: 440, cy: 760, z: 1.02 },
+          { at: w(20, 2) - 0.1, cx: 600, cy: 1110, z: 1.6 },
+          { at: cut(21, 0), cx: 440, cy: 600, z: 1.02 },
+        ],
+        notes: [
+          { kind: "box", x: 716, y: 1156, w: 160, h: 48, tone: "green", at: w(20, 1), until: cut(21, 0) - 0.4 },
+          { kind: "circle", cx: 450, cy: 280, rx: 150, ry: 150, at: w(21, 1) },
+        ],
+      },
+      { kind: "arrow", x: 540, y1: 1420, y2: 1545, at: w(20, 3), until: cut(21, 0) - 0.4 },
     ],
   },
 ];
+
+/** Make sure every scene has a visual on screen from its first frame (no empty frame at a cut). */
+const VISUAL = new Set(["card", "tile", "ratio", "clip", "lineChart", "bars", "gauge"]);
+export const SCENES: SceneDef[] = RAW_SCENES.map((scene) => {
+  const visuals = scene.items.filter((i) => VISUAL.has(i.kind));
+  if (visuals.length === 0) {
+    return scene;
+  }
+  const first = visuals.reduce((a, b) => ("at" in a && "at" in b && b.at < a.at ? b : a));
+  return {
+    ...scene,
+    items: scene.items.map((i) => (i === first && i.at > scene.start ? { ...i, at: scene.start } : i)),
+  };
+});

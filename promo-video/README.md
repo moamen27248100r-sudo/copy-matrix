@@ -16,7 +16,7 @@ npm run render     # الفيديو النهائي في out/final-video.mp4
 | `public/sfx/*.mp3` | المؤثرات والموسيقى |
 | `scripts/segments.txt` | نص كل جملة مع وقت بدايتها ونهايتها في الصوت |
 | `scripts/align.py` | بيطلع وقت كل كلمة ← `src/data/words.json` |
-| `src/scenes.ts` | المشاهد الـ 33: الكلمات، أماكنها، الخلفية، والانتقال |
+| `src/scenes.ts` | المشاهد الـ 20: الكلمات، العناصر، الكليبات، والتعليقات عليها |
 | `src/sfx.ts` | الأصوات بتتحسب تلقائياً من المشاهد |
 | `PLAN.md` | خطة المشاهد بالتفصيل |
 
@@ -29,7 +29,7 @@ npm run render     # الفيديو النهائي في out/final-video.mp4
 | `pop.mp3` | pop / bubble pop |
 | `tick.mp3` | soft tick / ui tick |
 | `impact.mp3` | cinematic bass hit / boom |
-| `typing.mp3` | keyboard typing (ثانية أو اتنين) |
+| `riser.mp3` | cinematic riser / build up (ثانيتين تقريباً) |
 | `click.mp3` | mouse click |
 | `music.mp3` | lofi / tech background (دقيقة ونص أو أكتر) |
 

@@ -89,29 +89,28 @@ def impact() -> np.ndarray:
     return sub + 0.35 * crack
 
 
-def key_click(length: float = 0.045) -> np.ndarray:
-    tt = t(length)
-    n = bandpass(RNG.standard_normal(tt.size), 1800, 6500)
-    return n * np.exp(-tt * 140)
-
-
-def typing() -> np.ndarray:
-    total = t(1.6)
-    out = np.zeros(total.size)
-    pos = 0.02
-    while pos < 1.5:
-        k = key_click() * RNG.uniform(0.55, 1.0)
-        i = int(pos * SR)
-        out[i: i + k.size] += k[: out.size - i]
-        pos += RNG.uniform(0.07, 0.13)
-    return out
-
-
 def click() -> np.ndarray:
     tt = t(0.08)
     a = np.sin(2 * np.pi * 2100 * tt) * np.exp(-tt * 120)
     b = bandpass(RNG.standard_normal(tt.size), 2000, 7000) * np.exp(-tt * 260)
     return a * 0.6 + b
+
+
+def riser() -> np.ndarray:
+    """1.8 s rising noise + tone sweep that ends on the reveal."""
+    tt = t(1.8)
+    noise = RNG.standard_normal(tt.size)
+    out = np.zeros_like(noise)
+    chunk = 512
+    for i in range(0, noise.size, chunk):
+        p = i / noise.size
+        center = 400 + 6000 * p ** 2
+        seg = bandpass(noise[max(0, i - 2048): i + chunk], center * 0.7, center * 1.3)
+        out[i: i + chunk] = seg[-min(chunk, noise.size - i):]
+    freq = 110 * 2 ** (3 * tt / 1.8)
+    tone = np.sin(2 * np.pi * np.cumsum(freq) / SR) * 0.35
+    env = (tt / 1.8) ** 2.2
+    return (out + tone) * env
 
 
 def music(seconds: float = 84.0, bpm: float = 84.0) -> np.ndarray:
@@ -180,6 +179,6 @@ if __name__ == "__main__":
     save("pop", pop(), 0.8)
     save("tick", tick(), 0.6)
     save("impact", impact(), 0.95)
-    save("typing", typing(), 0.6)
+    save("riser", riser(), 0.8)
     save("click", click(), 0.7)
     save("music", music(), 0.7)

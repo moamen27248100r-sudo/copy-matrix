@@ -2,8 +2,7 @@ import React from "react";
 import { AbsoluteFill, interpolate, useCurrentFrame } from "remotion";
 import { SceneContext } from "../lib/scene-context";
 import { clamp, smoothSpring } from "../lib/anim";
-import { Bg, WIDTH } from "../lib/theme";
-import { Background } from "./Background";
+import { WIDTH } from "../lib/theme";
 import { useDirectionalBlur } from "./MotionBlur";
 
 export type TransitionKind = "whip" | "blur" | "zoom";
@@ -15,7 +14,6 @@ type Props = {
   from: number; // global frame the Sequence starts at
   startF: number; // scene cut-in frame
   endF: number; // scene cut-out frame
-  bg: Bg;
   enterKind: TransitionKind | null;
   exitKind: TransitionKind | null;
   children: React.ReactNode;
@@ -24,12 +22,12 @@ type Props = {
 const progressAt = (frame: number, cutF: number) =>
   smoothSpring(frame - (cutF - OVERLAP), OVERLAP * 2);
 
-/** Background + constant push-in + blur / whip-pan / zoom-through transitions. */
+/** Element layer of one scene: constant push-in + blur / whip / zoom-through transitions.
+ * The background is NOT part of it, so it never changes. */
 export const SceneShell: React.FC<Props> = ({
   from,
   startF,
   endF,
-  bg,
   enterKind,
   exitKind,
   children,
@@ -71,12 +69,14 @@ export const SceneShell: React.FC<Props> = ({
       translateX -= pout * WIDTH;
       blurX += Math.min(140, vout * WIDTH * 0.5);
     } else if (exitKind === "blur") {
+      opacity *= 1 - pout;
       const b = pout * 40;
       blurX += b;
       blurY += b;
     } else {
       // Camera flies into the center element of the outgoing scene.
       scale *= interpolate(pout, [0, 1], [1, 4.5]);
+      opacity *= interpolate(pout, [0.2, 0.85], [1, 0], clamp);
       const b = Math.min(60, vout * 220);
       blurX += b;
       blurY += b;
@@ -84,7 +84,7 @@ export const SceneShell: React.FC<Props> = ({
   }
 
   // Subtle constant camera push-in across the whole scene.
-  const push = interpolate(frame, [startF - OVERLAP, endF + OVERLAP], [1, 1.05], {
+  const push = interpolate(frame, [startF - OVERLAP, endF + OVERLAP], [1, 1.04], {
     ...clamp,
     easing: (t) => 1 - Math.pow(1 - t, 2),
   });
@@ -103,7 +103,6 @@ export const SceneShell: React.FC<Props> = ({
           overflow: "hidden",
         }}
       >
-        <Background bg={bg} />
         <AbsoluteFill style={{ scale: push }}>{children}</AbsoluteFill>
       </AbsoluteFill>
     </SceneContext.Provider>

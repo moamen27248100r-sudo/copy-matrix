@@ -1,16 +1,8 @@
 import React from "react";
-import { COLORS } from "../lib/theme";
 
 export type IconName =
-  | "shield"
-  | "target"
-  | "up"
-  | "down"
-  | "check"
-  | "x"
-  | "bolt"
-  | "user"
-  | "chart";
+  | "shield" | "target" | "up" | "down" | "check" | "x" | "bolt" | "user"
+  | "chart" | "search" | "question" | "doc" | "equals" | "lock";
 
 const paths: Record<IconName, React.ReactNode> = {
   shield: <path d="M50 8 L84 20 V48 C84 70 69 85 50 92 C31 85 16 70 16 48 V20 Z" />,
@@ -49,13 +41,34 @@ const paths: Record<IconName, React.ReactNode> = {
       <rect x="70" y="16" width="16" height="70" rx="4" />
     </>
   ),
+  search: (
+    <>
+      <circle cx="42" cy="42" r="26" fill="none" strokeWidth="10" />
+      <path d="M62 62 L86 86" fill="none" strokeWidth="12" strokeLinecap="round" />
+    </>
+  ),
+  question: (
+    <>
+      <path d="M32 34 C32 20 42 12 52 12 C64 12 72 20 72 31 C72 46 52 47 52 62" fill="none" strokeWidth="11" strokeLinecap="round" />
+      <circle cx="52" cy="84" r="7" />
+    </>
+  ),
+  doc: (
+    <>
+      <path d="M24 8 H62 L80 26 V92 H24 Z" fill="none" strokeWidth="8" strokeLinejoin="round" />
+      <path d="M36 46 H68 M36 60 H68 M36 74 H56" fill="none" strokeWidth="7" strokeLinecap="round" />
+    </>
+  ),
+  equals: <path d="M18 36 H82 M18 64 H82" fill="none" strokeWidth="12" strokeLinecap="round" />,
+  lock: (
+    <>
+      <rect x="18" y="44" width="64" height="48" rx="8" />
+      <path d="M32 44 V30 C32 18 40 10 50 10 C60 10 68 18 68 30 V44" fill="none" strokeWidth="10" />
+    </>
+  ),
 };
 
-export const Icon: React.FC<{ name: IconName; size: number; color?: string }> = ({
-  name,
-  size,
-  color = COLORS.blue,
-}) => (
+export const Icon: React.FC<{ name: IconName; size: number; color: string }> = ({ name, size, color }) => (
   <svg width={size} height={size} viewBox="0 0 100 100" fill={color} stroke={color}>
     {paths[name]}
   </svg>
