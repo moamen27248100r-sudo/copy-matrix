@@ -24,12 +24,21 @@ export const velocityBlur = (
   max = 40,
 ) => Math.min(max, Math.abs(progressAt(frame) - progressAt(frame - 1)) * distancePx * 0.45);
 
-/** Entrance: blur 20 -> 0, scale 0.7 -> 1 (spring overshoot), opacity 0 -> 1. */
+/** Word entrance: blur 16 -> 0, scale 0.8 -> 1 (spring), opacity 0 -> 1. */
 export const entrance = (localFrame: number) => {
   const p = popSpring(localFrame);
   const t = interpolate(localFrame, [0, 0.35 * FPS], [0, 1], { ...clamp, easing: easeOut });
-  return { opacity: t, blur: 20 * (1 - t), scale: 0.7 + 0.3 * p };
+  return { opacity: t, blur: 16 * (1 - t), scale: 0.8 + 0.2 * p };
 };
+
+/** Ease-in-out cubic on 0..1. */
+export const inOutCubic = (t: number) => {
+  const x = Math.min(1, Math.max(0, t));
+  return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+};
+
+/** 0..1 progress between two times (seconds) at a global frame, eased in-out cubic. */
+export const span = (frame: number, from: number, dur: number) => inOutCubic((frame / FPS - from) / dur);
 
 /** Fast blur-out upward (0.25 s). */
 export const exitUp = (localFrame: number) => {

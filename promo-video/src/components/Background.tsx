@@ -2,49 +2,42 @@ import React from "react";
 import { AbsoluteFill, useCurrentFrame } from "remotion";
 import { COLORS, FPS, HEIGHT, WIDTH } from "../lib/theme";
 
-const GRID = 80;
+/** Static paper grain (SVG fractal noise), tiled. */
+const GRAIN = `url("data:image/svg+xml;utf8,${encodeURIComponent(
+  `<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'>
+     <filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/>
+       <feColorMatrix values='0 0 0 0 0.06  0 0 0 0 0.1  0 0 0 0 0.24  0 0 0 1 0'/></filter>
+     <rect width='300' height='300' filter='url(#n)'/>
+   </svg>`,
+)}")`;
 
-/** The one and only background: navy gradient, faint grid, two drifting soft glows. */
+/**
+ * The one and only background: warm beige paper (soft vignette), subtle grain,
+ * one warm light slowly drifting. Identical in every frame except the drift.
+ */
 export const Background: React.FC = () => {
-  const frame = useCurrentFrame();
-  const t = frame / FPS;
-  const g1x = WIDTH * 0.25 + Math.sin(t * 0.21) * 140;
-  const g1y = HEIGHT * 0.3 + Math.cos(t * 0.17) * 180;
-  const g2x = WIDTH * 0.78 + Math.cos(t * 0.19) * 150;
-  const g2y = HEIGHT * 0.72 + Math.sin(t * 0.23) * 200;
-  const glow = (x: number, y: number) => (
-    <div
-      style={{
-        position: "absolute",
-        left: x - 450,
-        top: y - 450,
-        width: 900,
-        height: 900,
-        borderRadius: "50%",
-        background: COLORS.glow,
-        opacity: 0.15,
-        filter: "blur(200px)",
-      }}
-    />
-  );
+  const t = useCurrentFrame() / FPS;
+  const lx = WIDTH * 0.5 + Math.sin(t * 0.18) * 260;
+  const ly = HEIGHT * 0.42 + Math.cos(t * 0.13) * 340;
   return (
     <AbsoluteFill
       style={{
-        background: `linear-gradient(180deg, ${COLORS.navyTop} 0%, ${COLORS.navyBottom} 100%)`,
+        background: `radial-gradient(ellipse 85% 70% at 50% 48%, ${COLORS.paperCenter} 0%, ${COLORS.paperCenter} 45%, ${COLORS.paperEdge} 100%)`,
         overflow: "hidden",
       }}
     >
-      {glow(g1x, g1y)}
-      {glow(g2x, g2y)}
-      <AbsoluteFill
+      <div
         style={{
-          backgroundImage:
-            `linear-gradient(rgba(255,255,255,0.04) 1px, transparent 1px),` +
-            `linear-gradient(90deg, rgba(255,255,255,0.04) 1px, transparent 1px)`,
-          backgroundSize: `${GRID}px ${GRID}px`,
-          backgroundPosition: "-1px -1px",
+          position: "absolute",
+          left: lx - 520,
+          top: ly - 520,
+          width: 1040,
+          height: 1040,
+          borderRadius: "50%",
+          background: "radial-gradient(circle, rgba(255,247,232,0.75) 0%, rgba(255,247,232,0) 70%)",
         }}
       />
+      <AbsoluteFill style={{ backgroundImage: GRAIN, backgroundSize: "300px 300px", opacity: 0.025 }} />
     </AbsoluteFill>
   );
 };

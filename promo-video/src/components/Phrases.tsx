@@ -38,7 +38,7 @@ const Word: React.FC<{ token: Token; size: number; hero: boolean }> = ({ token, 
   const e = entrance(Math.max(0, local));
   const text = token.num ? countText(token.num, frame) : token.text;
   const latin = isLatin(text);
-  const color = hero ? COLORS.blue : COLORS.white;
+  const color = hero ? COLORS.blue : COLORS.ink;
   return (
     <span
       dir={latin ? "ltr" : "rtl"}
@@ -46,12 +46,11 @@ const Word: React.FC<{ token: Token; size: number; hero: boolean }> = ({ token, 
         display: "inline-block",
         unicodeBidi: "isolate",
         opacity: visible ? e.opacity : 0,
-        scale: visible ? e.scale : 0.7,
+        scale: visible ? e.scale : 0.8,
         filter: visible && e.blur > 0.2 ? `blur(${e.blur.toFixed(2)}px)` : undefined,
         fontWeight: hero ? 900 : 700,
         fontSize: size,
         color,
-        textShadow: hero ? `0 0 ${size * 0.1}px ${color}CC, 0 0 ${size * 0.3}px ${color}77` : "0 4px 18px rgba(0,0,0,0.35)",
         fontVariantNumeric: "tabular-nums",
       }}
     >

@@ -16,7 +16,8 @@ npm run render     # الفيديو النهائي في out/final-video.mp4
 | `public/sfx/*.mp3` | المؤثرات والموسيقى |
 | `scripts/segments.txt` | نص كل جملة مع وقت بدايتها ونهايتها في الصوت |
 | `scripts/align.py` | بيطلع وقت كل كلمة ← `src/data/words.json` |
-| `src/scenes.ts` | المشاهد الـ 20: الكلمات، العناصر، الكليبات، والتعليقات عليها |
+| `src/scenes.tsx` | المشاهد الـ 20: الكلام، الرسومات، الكليبات، والزووم |
+| `src/components/Illustrations.tsx` | كل الرسومات المتحركة |
 | `src/sfx.ts` | الأصوات بتتحسب تلقائياً من المشاهد |
 | `PLAN.md` | خطة المشاهد بالتفصيل |
 
