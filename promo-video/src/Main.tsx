@@ -11,12 +11,29 @@ import segments from "./data/words.json";
 const SFX = buildSfx();
 const SPEECH = (segments as { start: number; end: number }[]).map((s) => [s.start, s.end] as const);
 
-/** Music ducks under the voice and rises slightly in the pauses. */
+/** music.mp3 measures about -18.6 dB; the voice about -18 dB. */
+const MUSIC_DB = -18.6;
+const VOICE_DB = -18;
+const gain = (underVoiceDb: number) => 10 ** ((VOICE_DB - underVoiceDb - MUSIC_DB) / 20);
+/** About 24 dB under the voice: 26 dB under while speaking, 21 dB under in the pauses. */
+const SPEAKING = gain(26);
+const PAUSE = gain(21);
+const RAMP = 0.3;
+
+/** 0 = pause, 1 = speaking, with smooth 0.3 s ramps (no sudden jumps). */
+const speakingAmount = (sec: number) => {
+  let best = 0;
+  for (const [s, e] of SPEECH) {
+    const d = sec < s ? s - sec : sec > e ? sec - e : 0;
+    best = Math.max(best, 1 - Math.min(1, d / RAMP));
+  }
+  return best;
+};
+
 const musicVolume = (sec: number, total: number) => {
-  const speaking = SPEECH.some(([s, e]) => sec >= s - 0.15 && sec <= e + 0.15);
-  const base = speaking ? 0.045 : 0.085;
+  const base = PAUSE + (SPEAKING - PAUSE) * speakingAmount(sec);
   const fadeIn = interpolate(sec, [0, 1], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
-  const fadeOut = interpolate(sec, [total - 1.5, total], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  const fadeOut = interpolate(sec, [total - 2, total], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
   return base * fadeIn * fadeOut;
 };
 
@@ -39,7 +56,10 @@ export const Main: React.FC = () => {
               startF={startF}
               endF={endF}
               enterKind={i === 0 ? null : scene.enter}
-              exitKind={next ? (scene.items.some((it) => it.kind === "clip") ? "phone" : next.enter) : null}
+              exitKind={
+                next ? (scene.items.some((it) => it.kind === "clip") ? "phone" : next.enter === "phone" ? "blur" : next.enter) : null
+              }
+              still={scene.items.some((it) => it.kind === "clip")}
             >
               <SceneContent scene={scene} end={endF / fps} />
             </SceneShell>

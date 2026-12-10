@@ -2,7 +2,7 @@ import type React from "react";
 import type { TransitionKind } from "./components/SceneShell";
 
 /** A number that counts up from `from` (default 0) to `to` over 0.8 s starting at `at`. */
-export type NumSpec = { to: number; from?: number; prefix?: string; suffix?: string; at: number };
+export type NumSpec = { to: number; from?: number; prefix?: string; suffix?: string; at: number; sfx?: SfxName };
 
 /** One word (or number) of a phrase, shown exactly when spoken. */
 /** hero = key word (charcoal 900); accent = the one key word in muted navy-blue; num = counting number (accent). */
@@ -12,8 +12,9 @@ export type Phrase = Token[];
 export type Page = { at: number; phrases: Phrase[] };
 
 export type SfxName =
-  | "whoosh_1" | "whoosh_2" | "whoosh_3" | "swipe" | "soft_transition"
-  | "zoom_in" | "pop" | "tick" | "impact" | "click" | "riser";
+  | "whoosh_1" | "whoosh_2" | "whoosh_3" | "swipe" | "swoosh_fast"
+  | "pop_1" | "pop_2" | "click" | "ding" | "cash" | "notification" | "camera" | "typing"
+  | "riser" | "impact";
 /** [sound, time (s), volume multiplier] */
 export type Cue = [SfxName, number, number?];
 
@@ -39,16 +40,22 @@ export type Focus = {
   cy: number;
   z?: number;
   to?: { at: number; dur: number; cx: number; cy: number };
+  /** Moments the number in focus is spoken (a sound plays; the camera stays still and sharp). */
   pulses?: number[];
+  /** Sound for those moments (default: ding). */
+  cue?: SfxName;
 };
 /** Small white circle with a green check / red X, drawn on the screen next to a row. */
 export type Badge = { x: number; y: number; win: boolean; at: number };
+/** After the marks: the phone shrinks a little (about its top) and a wins / losses counter appears under it. */
+export type Tally = { at: number; wins: number };
 export type ClipItem = {
   kind: "clip";
   at: number;
   sources: ClipSource[];
   focus: Focus[];
   badges: Badge[];
+  tally?: Tally;
 };
 
 export type SoundItem = { kind: "impact" | "riser"; at: number };

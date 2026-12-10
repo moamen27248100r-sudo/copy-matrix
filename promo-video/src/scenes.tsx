@@ -22,7 +22,7 @@ const pct = { suffix: "%" };
 /* ---------- layouts ---------- */
 const TEXT = { top: 250, bottom: 560 };
 const TEXT_SIZES = { small: 76, hero: 150 };
-const PHONE_TEXT = { top: 250, bottom: 372 };
+const PHONE_TEXT = { top: 80, bottom: 300 };
 const PHONE_SIZES = { small: 62, hero: 100 };
 
 /* ---------- scene starts ---------- */
@@ -54,7 +54,7 @@ const S = {
 const rowY = (i: number) => 291 + 118.4 * i;
 const WIN_ROWS = [1, 2, 3, 4, 5, 6, 7, 9];
 const LOSS_ROWS = [0, 8];
-const BADGE_X = 640;
+const BADGE_X = 450;
 
 const listClip: ClipItem = {
   kind: "clip",
@@ -64,8 +64,9 @@ const listClip: ClipItem = {
     { from: S.s9 + 2.95, src: "clips/stills/c2-list10.png" },
   ],
   // "8 winners": zoom into the rows, then pan down across them while each check pops.
-  focus: [{ at: 32.75, until: 34.05, cx: 640, cy: 560, z: 2.4, to: { at: 33.35, dur: 0.7, cx: 640, cy: 1130 } }],
+  focus: [{ at: 32.75, until: 34.05, cx: 440, cy: 560, z: 1.45, to: { at: 33.35, dur: 0.7, cx: 440, cy: 1130 } }],
   badges: [],
+  tally: { at: 34.45, wins: 8 },
 };
 const winBadges: Badge[] = (() => {
   let last = 33.12;
@@ -92,7 +93,7 @@ export const SCENES: SceneDef[] = [
     ...TEXT_SIZES,
     pages: [page([H("أرباح", -0.2), T("بتوصل", w(0, 1))]), page([H("بالأسبوع", w(0, 4)), T("الواحد", w(0, 5))])],
     items: [
-      illo("hook: giant 80% + weekly chart", () => <HookGrowth num={num(0, 80, pct)} drawAt={0.45} dur={1.9} chipAt={2.35} />, [["pop", 2.35]]),
+      illo("hook: giant 80% + weekly chart", () => <HookGrowth num={num(0, 80, { ...pct, from: 10 })} drawAt={0.45} dur={1.9} chipAt={2.35} />, [["cash", 2.35]]),
       { kind: "impact", at: 0.8 },
     ],
   },
@@ -105,7 +106,7 @@ export const SCENES: SceneDef[] = [
     pages: [page([T("بعد", w(1, 0)), H("الربح", w(1, 1)), T("والخسارة", w(1, 2))])],
     items: [
       illo("profit then loss, net up", () => <DipRecover at={S.s2} upAt={w(1, 1) - 0.15} dipAt={4.05} />, [
-        ["pop", w(1, 1) + 0.2],
+        ["ding", w(1, 1) + 0.2],
         ["click", 4.35],
       ]),
     ],
@@ -122,7 +123,7 @@ export const SCENES: SceneDef[] = [
     ],
     items: [
       illo("people doubt 80%", () => <PeopleDoubt at={S.s3} lookAt={w(2, 2)} num={num(S.s3 + 0.05, 80, { ...pct, from: 80 })} shockAt={w(2, 5) + 0.04} />, [
-        ["pop", w(2, 5) + 0.04],
+        ["notification", w(2, 5) + 0.04],
       ]),
     ],
   },
@@ -135,8 +136,7 @@ export const SCENES: SceneDef[] = [
     pages: [page([T("بس", w(3, 0)), H("الحقيقة", w(3, 1))]), page([T("إنو", w(3, 2)), T("ورا", w(3, 3)), H("هالرقم", w(3, 4))])],
     items: [
       illo("engine behind 80% under a magnifier", () => <TruthEngine at={S.s4} moveAt={w(3, 1)} pulseAt={w(3, 4)} />, [
-        ["pop", w(3, 1) + 0.85],
-        ["tick", w(3, 4)],
+        ["pop_1", w(3, 1) + 0.85],
       ]),
     ],
   },
@@ -147,7 +147,7 @@ export const SCENES: SceneDef[] = [
     region: TEXT,
     ...TEXT_SIZES,
     pages: [page([T("في", w(3, 5)), A("معادلة", w(3, 6)), T("واضحة", w(3, 7))])],
-    items: [illo("equation written line by line", () => <EquationStack at={S.s5} step={0.16} />, [["pop", S.s5 + 0.48]])],
+    items: [illo("equation written line by line", () => <EquationStack at={S.s5} step={0.16} />, [["typing", S.s5 + 0.1]])],
   },
   {
     name: "06 نظام ما منتنازل عنه",
@@ -161,9 +161,9 @@ export const SCENES: SceneDef[] = [
     ],
     items: [
       illo("rules ticked + lock", () => <RulesLock at={S.s6} checks={[w(3, 9), w(3, 10), w(3, 12)]} lockAt={w(3, 13)} />, [
-        ["tick", w(3, 9)],
-        ["tick", w(3, 10)],
-        ["tick", w(3, 12)],
+        ["pop_1", w(3, 9)],
+        ["pop_1", w(3, 10)],
+        ["pop_1", w(3, 12)],
         ["click", w(3, 13), 3],
       ]),
     ],
@@ -196,11 +196,11 @@ export const SCENES: SceneDef[] = [
         ],
         focus: [
           // risk: stop-loss line "SL -62.77 USD"
-          { at: w(5, 1) - 0.1, until: 18.85, cx: 196, cy: 1297, z: 2.5, pulses: [w(5, 4)] },
+          { at: w(5, 1) - 0.1, until: 18.85, cx: 190, cy: 1297, pulses: [w(5, 4)], cue: "click" },
           // target: take-profit line "TP +336.27 USD"
-          { at: w(6, 1) - 0.1, until: 22.4, cx: 196, cy: 311, z: 2.5, pulses: [w(6, 3)] },
+          { at: w(6, 1) - 0.1, until: 22.4, cx: 195, cy: 305, pulses: [w(6, 3)], cue: "ding" },
           // one winning trade: profit 332.19
-          { at: w(7, 2) - 0.05, until: 26.3, cx: 775, cy: 589, z: 2.5, pulses: [w(7, 4), w(7, 5)] },
+          { at: w(7, 2) - 0.05, until: 26.0, cx: 760, cy: 589, pulses: [w(7, 2) + 0.55], cue: "cash" },
         ],
         badges: [],
       },
@@ -213,7 +213,7 @@ export const SCENES: SceneDef[] = [
     region: TEXT,
     ...TEXT_SIZES,
     pages: [page([T("القاعدة", w(8, 0)), H("التانية", w(8, 1))])],
-    items: [illo("rule card flips 1 -> 2", () => <RuleFlip at={S.s8} flipAt={w(8, 1)} />, [["pop", w(8, 1) + 0.25]])],
+    items: [illo("rule card flips 1 -> 2", () => <RuleFlip at={S.s8} flipAt={w(8, 1)} />, [["pop_1", w(8, 1) + 0.25]])],
   },
   {
     name: "09 PHONE 2 — 80% / 8 رابحين و2 خاسرين",
@@ -222,7 +222,7 @@ export const SCENES: SceneDef[] = [
     region: PHONE_TEXT,
     ...PHONE_SIZES,
     pages: [
-      page([T("نسبة نجاح", w(9, 0)), T("صفقاتنا", w(9, 2)), N(w(9, 3), 80, pct)]),
+      page([T("نسبة نجاح", w(9, 0)), T("صفقاتنا", w(9, 2)), N(w(9, 3), 80, { ...pct, sfx: "ding" })]),
       page([T("من كل", w(10, 1)), N(w(10, 3), 10), T("صفقات", w(10, 4))]),
       page([N(w(10, 5), 8), H("رابحين", w(10, 6))]),
       page([N(w(10, 7), 2), T("بس", w(10, 8)), H("خاسرين", w(10, 9))]),
@@ -236,7 +236,7 @@ export const SCENES: SceneDef[] = [
     region: TEXT,
     ...TEXT_SIZES,
     pages: [page([T("وهون", w(11, 0)), H("بتبين", w(11, 1))]), page([T("قوة", w(11, 2)), A("المعادلة", w(11, 3))])],
-    items: [illo("gears drive the formula", () => <GearsPower at={S.s10} fastAt={w(11, 2)} chipAt={w(11, 3)} />, [["pop", w(11, 3)]])],
+    items: [illo("gears drive the formula", () => <GearsPower at={S.s10} fastAt={w(11, 2)} chipAt={w(11, 3)} />, [["pop_1", w(11, 3)]])],
   },
   {
     name: "11 8 صفقات × 10% = 80%",
@@ -245,12 +245,12 @@ export const SCENES: SceneDef[] = [
     region: TEXT,
     ...TEXT_SIZES,
     pages: [
-      page([N(w(12, 0), 8), T("صفقات", w(12, 1)), N(w(12, 2), 10, { prefix: "×", suffix: "%" })]),
-      page([T("بيعطوا", w(12, 4)), N(w(12, 5), 80, pct)]),
+      page([N(w(12, 0), 8), T("صفقات", w(12, 1)), N(w(12, 2), 10, { prefix: "× ", suffix: "%" })]),
+      page([T("بيعطوا", w(12, 4)), N(w(12, 5), 80, { ...pct, sfx: "cash" })]),
     ],
     items: [
-      illo("8 wins fill the column to 80%", () => <WinColumn at={S.s11} blocks={blockTimes} labelNum={num(w(12, 5), 80, pct)} />, [
-        ...blockTimes.map((t): Cue => ["pop", t]),
+      illo("8 wins fill the column to 80%", () => <WinColumn at={S.s11} blocks={blockTimes} />, [
+        ...blockTimes.map((t): Cue => ["pop_1", t]),
       ]),
     ],
   },
@@ -263,7 +263,7 @@ export const SCENES: SceneDef[] = [
     pages: [
       page([T("وصفقتين", w(13, 0)), H("خاسرين", w(13, 1))]),
       page([T("بتلاتة", w(13, 2)), T("بالمية", w(13, 3))]),
-      page([T("بياخدوا", w(13, 4)), N(w(13, 5), 6, pct), T("بس", w(13, 7))]),
+      page([T("بياخدوا", w(13, 4)), N(w(13, 5), 6, { ...pct, sfx: "click" }), T("بس", w(13, 7))]),
     ],
     items: [
       illo(
@@ -329,7 +329,7 @@ export const SCENES: SceneDef[] = [
       illo(
         "weekly bars, arrow breaks out",
         () => <BarsBreakout at={S.s16} arrowAt={56.3} breakAt={w(15, 18)} chip={num(w(15, 18), 80, pct)} />,
-        [["pop", w(15, 18)]],
+        [["cash", w(15, 18)]],
       ),
       { kind: "impact", at: w(15, 16) + 0.8 },
     ],
@@ -341,7 +341,7 @@ export const SCENES: SceneDef[] = [
     region: TEXT,
     ...TEXT_SIZES,
     pages: [page([T("وهاد", w(16, 0)), T("مو", w(16, 1)), T("كلام", w(16, 2)), A("نظري", w(16, 3))])],
-    items: [illo("theory crossed out, proof checked", () => <TheoryProof at={S.s17} strikeAt={w(16, 1)} proofAt={59.4} />, [["click", 59.55]])],
+    items: [illo("theory crossed out, proof checked", () => <TheoryProof at={S.s17} strikeAt={w(16, 1)} proofAt={59.4} />, [["ding", 59.55]])],
   },
   {
     name: "18 PHONE — نتائجنا موثقة / آخر سنة",
@@ -365,9 +365,9 @@ export const SCENES: SceneDef[] = [
         ],
         focus: [
           // Profit 176,165.68
-          { at: 62.85, until: 63.95, cx: 700, cy: 1568, z: 2.4, pulses: [w(17, 7)] },
+          { at: 62.85, until: 63.95, cx: 440, cy: 1568, z: 1.5, pulses: [w(17, 7)], cue: "cash" },
           // "Last year" -> its check mark
-          { at: 64.45, until: 65.6, cx: 160, cy: 891, z: 2.4, to: { at: 64.95, dur: 0.45, cx: 720, cy: 891 }, pulses: [w(18, 2) + 0.1] },
+          { at: 64.3, until: 64.98, cx: 445, cy: 891, z: 1.6, pulses: [w(18, 2) + 0.1], cue: "ding" },
         ],
         badges: [],
       },
@@ -394,8 +394,8 @@ export const SCENES: SceneDef[] = [
         () => <CopyFlow at={S.s19} tradeAt={w(19, 1)} autoAt={w(19, 6)} clientsAt={w(19, 8)} pctAt={w(19, 14)} checkAt={w(19, 16)} end={S.s20} />,
         [
           ["click", w(19, 1)],
-          ["soft_transition", w(19, 8) - 0.6],
-          ["pop", w(19, 16)],
+          ["notification", w(19, 8) - 0.6],
+          ["ding", w(19, 16)],
         ],
       ),
     ],
@@ -412,10 +412,9 @@ export const SCENES: SceneDef[] = [
         kind: "clip",
         at: S.s20,
         sources: [
-          { from: S.s20, src: "clips/clip-2.mp4", video: { clipFrom: 22.6 } },
-          { from: S.s20 + 0.7, src: "clips/stills/c2-acctB.png" },
+          { from: S.s20, src: "clips/stills/c2-acctB.png" },
         ],
-        focus: [{ at: 73.7, until: 75.3, cx: 150, cy: 1180, z: 2.4, to: { at: 74.3, dur: 0.5, cx: 760, cy: 1180 }, pulses: [74.9] }],
+        focus: [{ at: 73.7, until: 75.15, cx: 440, cy: 1180, z: 1.5, pulses: [74.9], cue: "cash" }],
         badges: [],
       },
     ],
@@ -429,7 +428,7 @@ export const SCENES: SceneDef[] = [
     pages: [page([T("شوفها", w(21, 0)), H("بعينك", w(21, 1))]), page([T("وقرر", w(21, 2)), A("بنفسك", w(21, 3))])],
     items: [
       illo("call to action: link below the video", () => <CallToAction at={S.s21} eyeAt={w(21, 1)} tapAt={w(21, 3)} />, [
-        ["pop", S.s21 + 0.2],
+        ["pop_1", S.s21 + 0.2],
         ["click", w(21, 3), 3],
       ]),
     ],

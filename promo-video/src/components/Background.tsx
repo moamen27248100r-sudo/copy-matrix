@@ -2,12 +2,12 @@ import React from "react";
 import { AbsoluteFill, useCurrentFrame } from "remotion";
 import { COLORS, FPS, HEIGHT, WIDTH } from "../lib/theme";
 
-/** Static paper grain (SVG fractal noise), tiled. */
+/** Static paper grain (SVG fractal noise), one full-frame image: never tiled or repeated. */
 const GRAIN = `url("data:image/svg+xml;utf8,${encodeURIComponent(
-  `<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'>
+  `<svg xmlns='http://www.w3.org/2000/svg' width='1080' height='1920'>
      <filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/>
        <feColorMatrix values='0 0 0 0 0.06  0 0 0 0 0.1  0 0 0 0 0.24  0 0 0 1 0'/></filter>
-     <rect width='300' height='300' filter='url(#n)'/>
+     <rect width='1080' height='1920' filter='url(#n)'/>
    </svg>`,
 )}")`;
 
@@ -37,7 +37,7 @@ export const Background: React.FC = () => {
           background: "radial-gradient(circle, rgba(255,247,232,0.75) 0%, rgba(255,247,232,0) 70%)",
         }}
       />
-      <AbsoluteFill style={{ backgroundImage: GRAIN, backgroundSize: "300px 300px", opacity: 0.025 }} />
+      <AbsoluteFill style={{ backgroundImage: GRAIN, backgroundSize: "100% 100%", backgroundRepeat: "no-repeat", opacity: 0.025 }} />
     </AbsoluteFill>
   );
 };

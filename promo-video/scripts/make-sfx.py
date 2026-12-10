@@ -90,35 +90,146 @@ def swipe() -> np.ndarray:
     return x * np.exp(-tt * 6)
 
 
-def soft_transition() -> np.ndarray:
-    """Gentle airy breath with a soft low tone."""
-    tt = t(0.9)
-    air = lowpass(sweep(0.9, 400, 2200, 1.0, 0.5, 2.0), 3000)
-    tone = np.sin(2 * np.pi * 196 * tt) * np.sin(np.pi * tt / 0.9) ** 2 * 0.25
-    return air + tone
+def swoosh_fast() -> np.ndarray:
+    """Very short, bright swoosh for zooms."""
+    tt = t(0.22)
+    return sweep(0.22, 900, 8000, 1.3, 0.35, 1.4) * np.exp(-tt * 4)
 
 
-def zoom_in() -> np.ndarray:
-    """Soft rising swell for camera zooms."""
-    tt = t(0.6)
-    freq = 260 * 2 ** (1.2 * tt / 0.6)
-    tone = np.sin(2 * np.pi * np.cumsum(freq) / SR) * 0.3
-    air = sweep(0.6, 500, 4000, 1.5, 0.4, 1.2)
-    env = (tt / 0.6) ** 1.5 * np.exp(-np.clip(tt - 0.5, 0, None) * 40)
-    return (air + tone) * env
-
-
-def pop() -> np.ndarray:
+def pop_1() -> np.ndarray:
     tt = t(0.14)
     freq = 900 * np.exp(-tt * 28) + 380
-    phase = 2 * np.pi * np.cumsum(freq) / SR
-    return np.sin(phase) * np.exp(-tt * 38)
+    return np.sin(2 * np.pi * np.cumsum(freq) / SR) * np.exp(-tt * 38)
 
 
-def tick() -> np.ndarray:
-    tt = t(0.05)
-    click = np.sin(2 * np.pi * 3200 * tt) * np.exp(-tt * 160)
-    return click + 0.3 * highpass(RNG.standard_normal(tt.size), 4000) * np.exp(-tt * 300)
+def pop_2() -> np.ndarray:
+    """Higher, rounder pop (alternates with pop_1)."""
+    tt = t(0.12)
+    freq = 1300 * np.exp(-tt * 34) + 560
+    return np.sin(2 * np.pi * np.cumsum(freq) / SR) * np.exp(-tt * 44)
+
+
+def bell(f: float, seconds: float, decay: float) -> np.ndarray:
+    tt = t(seconds)
+    partials = [(1, 1.0), (2.0, 0.45), (2.76, 0.25), (5.4, 0.08)]
+    x = sum(a * np.sin(2 * np.pi * f * m * tt) * np.exp(-tt * decay * (1 + m * 0.4)) for m, a in partials)
+    return x * (1 - np.exp(-tt * 900))
+
+
+def ding() -> np.ndarray:
+    """Clean bright bell for good numbers."""
+    return bell(1568, 0.9, 4.0)
+
+
+def cash() -> np.ndarray:
+    """Cash-register style: two quick bells over a short coin shimmer."""
+    tt = t(0.8)
+    x = np.zeros(tt.size)
+    for start, f in [(0.0, 2093), (0.07, 2637)]:
+        b = bell(f, 0.8 - start, 6.0)
+        i = int(start * SR)
+        x[i: i + b.size] += b[: x.size - i]
+    shimmer = bandpass(RNG.standard_normal(tt.size), 5000, 11000) * np.exp(-tt * 14) * 0.25
+    return x + shimmer
+
+
+def notification() -> np.ndarray:
+    """Soft two-note alert (up a fifth)."""
+    a = bell(880, 0.25, 9.0)
+    b = bell(1318, 0.45, 7.0)
+    x = np.zeros(int(SR * 0.6))
+    x[: a.size] += a
+    i = int(0.12 * SR)
+    x[i: i + b.size] += b[: x.size - i]
+    return x
+
+
+def camera() -> np.ndarray:
+    """Shutter: two short mechanical clicks."""
+    tt = t(0.22)
+    x = np.zeros(tt.size)
+    for start, f in [(0.0, 2600), (0.09, 1800)]:
+        i = int(start * SR)
+        n = int(0.05 * SR)
+        tl = t(0.05)
+        c = bandpass(RNG.standard_normal(n), f * 0.6, f * 1.8) * np.exp(-tl * 140) + 0.4 * np.sin(2 * np.pi * f * tl) * np.exp(-tl * 200)
+        x[i: i + n] += c
+    return x
+
+
+def typing() -> np.ndarray:
+    """About 0.9 s of light key taps."""
+    tt = t(0.9)
+    x = np.zeros(tt.size)
+    for k, start in enumerate(np.cumsum(RNG.uniform(0.07, 0.13, 9))):
+        i = int(start * SR)
+        n = int(0.03 * SR)
+        if i + n >= x.size:
+            break
+        tl = t(0.03)
+        x[i: i + n] += bandpass(RNG.standard_normal(n), 1500, 6000) * np.exp(-tl * 220) * (0.7 + 0.3 * (k % 2))
+    return x
+
+
+def music(seconds: float = 82.0, bpm: float = 112.0) -> np.ndarray:
+    """Light, upbeat corporate bed: plucky arpeggio, warm pad, bass, soft kick / clap / hats."""
+    total = int(SR * seconds)
+    out = np.zeros((total, 2))
+    beat = 60 / bpm
+    bar = beat * 4
+    # C - G - Am - F (bright, positive)
+    chords = [[60, 64, 67], [55, 59, 62], [57, 60, 64], [53, 57, 60]]
+
+    def midi(n: int) -> float:
+        return 440 * 2 ** ((n - 69) / 12)
+
+    def pluck(f: float, dur: float) -> np.ndarray:
+        tt = t(dur)
+        tone = np.sign(np.sin(2 * np.pi * f * tt)) * 0.3 + np.sin(2 * np.pi * f * tt)
+        return lowpass(tone * np.exp(-tt * 9), 3500)
+
+    def pad(fs: list[float], dur: float) -> np.ndarray:
+        tt = t(dur)
+        x = sum(np.sin(2 * np.pi * f * tt) + 0.3 * np.sin(2 * np.pi * f * 1.003 * tt) for f in fs)
+        env = np.minimum(1, tt / 0.4) * np.minimum(1, (dur - tt) / 0.4)
+        return x * env
+
+    def place(sig: np.ndarray, start: float, gain: float, pan: float = 0.0) -> None:
+        i = int(start * SR)
+        if i >= total:
+            return
+        n = min(sig.size, total - i)
+        out[i: i + n, 0] += sig[:n] * gain * (1 - pan)
+        out[i: i + n, 1] += sig[:n] * gain * (1 + pan)
+
+    kt = t(0.3)
+    kick = np.sin(2 * np.pi * np.cumsum(50 + 110 * np.exp(-kt * 35)) / SR) * np.exp(-kt * 12)
+    ht = t(0.05)
+    hat = highpass(RNG.standard_normal(ht.size), 8000) * np.exp(-ht * 110)
+    ct = t(0.18)
+    clap = bandpass(RNG.standard_normal(ct.size), 1200, 6000) * np.exp(-ct * 28)
+
+    n_bars = int(seconds / bar) + 1
+    for b in range(n_bars):
+        start = b * bar
+        chord = chords[b % 4]
+        place(pad([midi(n) for n in chord], bar), start, 0.05)
+        place(np.sin(2 * np.pi * midi(chord[0] - 24) * t(bar)) * np.exp(-t(bar) * 0.6), start, 0.28)
+        arp = chord + [chord[0] + 12, chord[1] + 12, chord[2], chord[1], chord[0] + 12]
+        for k in range(8):
+            place(pluck(midi(arp[k % len(arp)] + 12), beat * 0.9), start + k * beat / 2, 0.09, pan=0.35 if k % 2 else -0.35)
+        for k in range(4):
+            bt = start + k * beat
+            place(kick, bt, 0.45)
+            if k in (1, 3):
+                place(clap, bt, 0.14)
+            place(hat, bt + beat / 2, 0.07, pan=0.3)
+
+    out = lowpass(out.T, 7000).T
+    fade = int(SR * 1.0)
+    out[:fade] *= np.linspace(0, 1, fade)[:, None]
+    out[-fade:] *= np.linspace(1, 0, fade)[:, None]
+    return out
 
 
 def impact() -> np.ndarray:
@@ -155,75 +266,19 @@ def riser() -> np.ndarray:
     return (out + tone) * env
 
 
-def music(seconds: float = 84.0, bpm: float = 84.0) -> np.ndarray:
-    """Soft lo-fi bed: electric-piano chords, kick, rim hat, vinyl-free."""
-    total = int(SR * seconds)
-    out = np.zeros((total, 2))
-    beat = 60 / bpm
-    bar = beat * 4
-    # Fmaj7 - Em7 - Dm7 - Cmaj7 (warm, neutral)
-    chords = [
-        [53, 57, 60, 64], [52, 55, 59, 62], [50, 53, 57, 60], [48, 52, 55, 59],
-    ]
-
-    def midi(n: int) -> float:
-        return 440 * 2 ** ((n - 69) / 12)
-
-    def epiano(f: float, dur: float) -> np.ndarray:
-        tt = t(dur)
-        tone = (np.sin(2 * np.pi * f * tt) + 0.25 * np.sin(2 * np.pi * 2 * f * tt)
-                + 0.08 * np.sin(2 * np.pi * 3 * f * tt))
-        env = (1 - np.exp(-tt * 40)) * np.exp(-tt * 0.9)
-        trem = 1 + 0.12 * np.sin(2 * np.pi * 4.5 * tt)
-        return tone * env * trem
-
-    def place(sig: np.ndarray, start: float, gain: float, pan: float = 0.0) -> None:
-        i = int(start * SR)
-        if i >= total:
-            return
-        n = min(sig.size, total - i)
-        out[i: i + n, 0] += sig[:n] * gain * (1 - pan) / 2 * 2
-        out[i: i + n, 1] += sig[:n] * gain * (1 + pan) / 2 * 2
-
-    kick_t = t(0.4)
-    kick = np.sin(2 * np.pi * np.cumsum(55 + 90 * np.exp(-kick_t * 30)) / SR) * np.exp(-kick_t * 9)
-    hat_t = t(0.06)
-    hat = highpass(RNG.standard_normal(hat_t.size), 7000) * np.exp(-hat_t * 90)
-    snare_t = t(0.25)
-    snare = bandpass(RNG.standard_normal(snare_t.size), 900, 5000) * np.exp(-snare_t * 22)
-
-    n_bars = int(seconds / bar) + 1
-    for b in range(n_bars):
-        start = b * bar
-        chord = chords[b % 4]
-        for j, note in enumerate(chord):
-            place(epiano(midi(note), bar * 1.05), start + j * 0.012, 0.16, pan=(j - 1.5) * 0.25)
-        place(epiano(midi(chord[0] - 12), bar), start, 0.22)
-        for k in range(4):
-            bt = start + k * beat
-            if k in (0, 2) or (k == 3 and b % 2 == 1):
-                place(kick, bt + (0.5 * beat if k == 3 else 0), 0.55)
-            if k in (1, 3):
-                place(snare, bt + 0.01, 0.16)
-            for h in range(2):
-                place(hat, bt + h * beat / 2 + (0.03 if h else 0), 0.08 if h else 0.12, pan=0.3)
-
-    out = lowpass(out.T, 5200).T
-    fade = int(SR * 2.5)
-    out[:fade] *= np.linspace(0, 1, fade)[:, None]
-    out[-fade:] *= np.linspace(1, 0, fade)[:, None]
-    return out
-
-
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
     for name, fn in [("whoosh_1", whoosh_1), ("whoosh_2", whoosh_2), ("whoosh_3", whoosh_3),
-                     ("swipe", swipe), ("soft_transition", soft_transition), ("zoom_in", zoom_in)]:
+                     ("swipe", swipe), ("swoosh_fast", swoosh_fast)]:
         save(name, fn(), 0.8)
-    save("pop", pop(), 0.8)
-    save("tick", tick(), 0.6)
+    save("pop_1", pop_1(), 0.8)
+    save("pop_2", pop_2(), 0.8)
+    save("ding", ding(), 0.7)
+    save("cash", cash(), 0.7)
+    save("notification", notification(), 0.7)
+    save("camera", camera(), 0.7)
+    save("typing", typing(), 0.6)
     save("impact", impact(), 0.95)
     save("riser", riser(), 0.8)
     save("click", click(), 0.7)
-    if not (OUT / "music.mp3").exists():
-        save("music", music(), 0.7)
+    save("music", music(), 0.7)

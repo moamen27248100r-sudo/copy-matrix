@@ -1,6 +1,6 @@
-import React from "react";
+import React, { useContext } from "react";
 import type { Page, Phrase, Token } from "../types";
-import { useGlobalFrame } from "../lib/scene-context";
+import { SceneContext, useGlobalFrame } from "../lib/scene-context";
 import { entrance, exitUp } from "../lib/anim";
 import { countText, finalNum } from "../lib/count";
 import { estimateWidth, fitSize, isLatin } from "../lib/text";
@@ -49,17 +49,19 @@ const lineHeight = (l: Line) => Math.max(...l.map((t) => t.size)) * 1.25;
 const Word: React.FC<{ laid: Laid; showAt: number }> = ({ laid, showAt }) => {
   const frame = useGlobalFrame();
   const { token, size } = laid;
-  const local = frame - Math.round(showAt * FPS);
+  // A number appears only when it is spoken (never a lonely "0" waiting on screen).
+  const appearAt = token.num ? Math.max(showAt, token.num.at - 0.05) : showAt;
+  const local = frame - Math.round(appearAt * FPS);
   const visible = local >= 0;
   const e = entrance(Math.max(0, local));
   // Emphasis when the word is actually spoken (if it appeared earlier with its phrase).
   const spoken = frame / FPS - token.at;
-  const bump = token.at - showAt > 0.12 && spoken >= 0 && spoken < 0.3 ? Math.sin((Math.PI * spoken) / 0.3) * 0.06 : 0;
+  const bump = token.at - appearAt > 0.12 && spoken >= 0 && spoken < 0.3 ? Math.sin((Math.PI * spoken) / 0.3) * 0.06 : 0;
   const text = token.num ? countText(token.num, frame) : token.text;
   const color = token.num || token.accent ? COLORS.blue : token.hero ? COLORS.ink : COLORS.taupe;
   return (
     <span
-      dir={isLatin(text) ? "ltr" : "rtl"}
+      dir={token.num || isLatin(text) ? "ltr" : "rtl"}
       style={{
         display: "inline-block",
         unicodeBidi: "isolate",
@@ -89,6 +91,7 @@ export const Phrases: React.FC<{
   hero: number;
 }> = ({ pages, region, small, hero }) => {
   const frame = useGlobalFrame();
+  const { textHold } = useContext(SceneContext);
   const height = region.bottom - region.top;
   return (
     <>
@@ -126,8 +129,8 @@ export const Phrases: React.FC<{
               alignItems: "center",
               gap: 16,
               fontFamily: CAIRO,
-              opacity: ex.opacity,
-              translate: `0 ${ex.dy}px`,
+              opacity: ex.opacity * (textHold?.opacity ?? 1),
+              translate: `0 ${ex.dy - (textHold?.ty ?? 0)}px`,
               filter: ex.blur > 0.2 ? `blur(${ex.blur.toFixed(2)}px)` : undefined,
             }}
           >

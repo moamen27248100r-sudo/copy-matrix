@@ -28,17 +28,21 @@ npm run render     # الفيديو النهائي في out/final-video.mp4
 | الاسم | ابحث عن | استخدامه |
 |---|---|---|
 | `whoosh_1.mp3` | whoosh transition | انتقال مشهد |
-| `whoosh_2.mp3` | fast whoosh / swoosh | انتقال مشهد |
+| `whoosh_2.mp3` | deep whoosh | انتقال مشهد |
 | `whoosh_3.mp3` | air whoosh | انتقال مشهد |
-| `swipe.mp3` | swipe / slide | التليفون وهو داخل |
-| `soft_transition.mp3` | soft transition / airy | انتقال هادي |
-| `zoom_in.mp3` | zoom in / camera zoom | زووم الكاميرا |
-| `pop.mp3` | pop / bubble pop | الكروت والعلامات |
-| `tick.mp3` | soft tick / ui tick | الرقم وهو بيثبت |
-| `impact.mp3` | cinematic bass hit / boom | أكبر 3 أرقام بس |
-| `click.mp3` | mouse click | علامات ✓ و✗ |
-| `riser.mp3` | cinematic riser / build up (ثانيتين) | قبل كشف الـ 74% |
-| `music.mp3` | lofi / tech background (دقيقة ونص أو أكتر) | الموسيقى (بتوطى تحت الصوت) |
+| `swipe.mp3` | swipe slide | انتقال مشهد / دخول التليفون |
+| `swoosh_fast.mp3` | fast swoosh | انتقال مشهد / زووم |
+| `camera.mp3` | camera shutter | زووم |
+| `pop_1.mp3` | bubble pop | علامات ✓ والكروت (بالتبادل) |
+| `pop_2.mp3` | soft pop | علامات ✓ والكروت (بالتبادل) |
+| `click.mp3` | soft click | علامات ✗ والكلمات المهمة |
+| `ding.mp3` | success ding | أرقام كويسة |
+| `cash.mp3` | cash register | أرقام الربح |
+| `notification.mp3` | notification | لحظات تنبيه |
+| `typing.mp3` | keyboard typing | المعادلة وهي بتتكتب |
+| `riser.mp3` | cinematic riser (ثانيتين) | قبل كشف الـ 74% |
+| `impact.mp3` | cinematic bass hit | أكبر 3 لحظات بس |
+| `music.mp3` | upbeat corporate background (دقيقة ونص أو أكتر) | الموسيقى |
 
 مستوى صوت كل ملف بيتظبط لوحده في `src/sfx.ts` (عدّل جدول `MEAN_DB` لو ملف جديد طلع أعلى أو أوطى بشكل واضح).
 

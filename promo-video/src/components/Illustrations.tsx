@@ -342,15 +342,19 @@ export const GearsPower: React.FC<{ at: number; fastAt: number; chipAt: number }
   );
 };
 
+const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
+
 /* ============ 11. Eight wins of 10% fill a column to 80% ============ */
 const COL = { x: 290, y: 1130, w: 320, h: 860 };
 const IN_TOP = 150;
 const IN_BOTTOM = 820;
 const PX = (IN_BOTTOM - IN_TOP) / 100;
 
-export const WinColumn: React.FC<{ at: number; blocks: number[]; labelNum: NumSpec }> = ({ at, blocks, labelNum }) => {
+export const WinColumn: React.FC<{ at: number; blocks: number[] }> = ({ at, blocks }) => {
   const frame = useGlobalFrame();
   const bh = 10 * PX;
+  // +10% for every block that has landed, counted smoothly over 0.15 s.
+  const filled = Math.round(blocks.reduce((sum, t) => sum + 10 * clamp01((frame - t * FPS) / (0.15 * FPS)), 0));
   return (
     <>
       <Card x={COL.x} y={COL.y} w={COL.w} h={COL.h} at={at}>
@@ -368,7 +372,7 @@ export const WinColumn: React.FC<{ at: number; blocks: number[]; labelNum: NumSp
         </Svg>
         <div style={{ position: "absolute", left: 0, right: 0, top: 30, ...center }}>
           <Label color={COLORS.blue} size={80}>
-            <Count num={labelNum} />
+            <span dir="ltr" style={{ unicodeBidi: "isolate" }}>{`${filled}%`}</span>
           </Label>
         </div>
       </Card>
@@ -380,7 +384,7 @@ export const WinColumn: React.FC<{ at: number; blocks: number[]; labelNum: NumSp
 };
 
 /* ============ 12. Two losses of 3% take 6% off the 80% bar ============ */
-export const LossBar: React.FC<{ at: number; losses: number[]; pctAt: number; cutAt: number }> = ({ at, losses, pctAt, cutAt }) => {
+export const LossBar: React.FC<{ at: number; losses: number[]; pctAt: number; cutAt: number }> = ({ at, losses, cutAt }) => {
   const frame = useGlobalFrame();
   const TRACK = { x: 50, w: 760, y: 150, h: 80 };
   const cut = span(frame, cutAt + 0.25, 0.6);
@@ -405,7 +409,7 @@ export const LossBar: React.FC<{ at: number; losses: number[]; pctAt: number; cu
           <MarkBadge x={200} y={90} size={110} at={losses[i]} win={false} />
           <div style={{ position: "absolute", left: 0, right: 0, top: 160, ...center }}>
             <Label color={COLORS.red} size={90}>
-              <Count num={{ to: 3, at: pctAt, prefix: "−", suffix: "%" }} />
+              <Count num={{ to: 3, at: losses[i] + 0.1, prefix: "−", suffix: "%" }} />
             </Label>
           </div>
         </Card>
@@ -538,9 +542,10 @@ export const TheoryProof: React.FC<{ at: number; strikeAt: number; proofAt: numb
   const frame = useGlobalFrame();
   const strike = useDraw(strikeAt, 0.3);
   const fade = span(frame, strikeAt + 0.25, 0.4);
+  const move = span(frame, proofAt - 0.35, 0.4);
   return (
     <>
-      <Card x={300} y={1140} w={400} h={560} at={at} style={{ opacity: 1 - fade * 0.55, rotate: `${-4 * fade}deg` }}>
+      <Card x={540 - 240 * move} y={1140} w={400} h={560} at={at} style={{ opacity: 1 - fade * 0.55, rotate: `${-4 * fade}deg` }}>
         <div style={{ position: "absolute", left: 0, right: 0, top: 60, ...center }}>
           <Label size={140}>?</Label>
         </div>

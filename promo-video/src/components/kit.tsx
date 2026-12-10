@@ -219,5 +219,10 @@ export const Label: React.FC<{
   </span>
 );
 
-export const Count: React.FC<{ num: NumSpec }> = ({ num }) => <>{countText(num, useGlobalFrame())}</>;
+/** Count-up number, always left-to-right isolated so "−6%" or "8 × 10%" never flip in Arabic text. */
+export const Count: React.FC<{ num: NumSpec }> = ({ num }) => (
+  <span dir="ltr" style={{ unicodeBidi: "isolate", direction: "ltr" }}>
+    {countText(num, useGlobalFrame())}
+  </span>
+);
 
