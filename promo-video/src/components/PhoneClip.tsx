@@ -167,7 +167,7 @@ const TallyView: React.FC<{ tally: Tally; badges: Badge[] }> = ({ tally, badges 
 /**
  * A clean generic phone (black body, thin bezel, top pill, side buttons, long soft shadow).
  * The recording plays inside the screen at its original aspect ratio, never cropped.
- * Entrance: slides up from below the frame with a 3D tilt (rotateX 12 -> 0). Idle: gentle 3 px float.
+ * Entrance: slides up from below the frame with a tilt (12 -> 0 deg, drawn flat as scaleY = cos so it never drops a frame). Idle: gentle 3 px float.
  * Focus: the camera zooms into the phone (ease-in-out 0.6 s), holds still and sharp, then zooms back out.
  * No blur filter is ever applied to the phone.
  */
@@ -197,7 +197,7 @@ export const PhoneClip: React.FC<ClipItem & { sceneEnd: number }> = (clip) => {
             width: PHONE_W,
             height: PHONE_H,
             transformOrigin: "0 0",
-            transform: `translate(${ox}px, ${oy}px) scale(${cam.Z})${p < 0.999 ? ` perspective(2200px) rotateX(${(12 * (1 - p)).toFixed(3)}deg)` : ""}`,
+            transform: `translate(${ox}px, ${oy}px) scale(${cam.Z})${p < 0.999 ? ` scaleY(${Math.cos((12 * (1 - p) * Math.PI) / 180).toFixed(4)})` : ""}`,
           }}
         >
           {/* side buttons */}

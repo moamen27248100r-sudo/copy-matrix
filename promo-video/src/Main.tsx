@@ -6,6 +6,7 @@ import { buildSfx } from "./sfx";
 import { OVERLAP, SceneShell } from "./components/SceneShell";
 import { SceneContent } from "./components/SceneContent";
 import { Background } from "./components/Background";
+import { ChannelBadge } from "./components/ChannelBadge";
 import segments from "./data/words.json";
 
 const SFX = buildSfx();
@@ -37,7 +38,8 @@ const musicVolume = (sec: number, total: number) => {
   return base * fadeIn * fadeOut;
 };
 
-export const Main: React.FC = () => {
+/** branded: adds the fixed channel badge on top (the approved video is Main without it). */
+export const Main: React.FC<{ branded?: boolean }> = ({ branded = false }) => {
   const { fps, durationInFrames } = useVideoConfig();
   const total = durationInFrames / fps;
   return (
@@ -66,6 +68,8 @@ export const Main: React.FC = () => {
           </Sequence>
         );
       })}
+
+      {branded ? <ChannelBadge /> : null}
 
       <Audio src={staticFile("voiceover/voiceover.mp3")} volume={1} />
       <Audio src={staticFile("sfx/music.mp3")} volume={(f) => musicVolume(f / fps, total)} />

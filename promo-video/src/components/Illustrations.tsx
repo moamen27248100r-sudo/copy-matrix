@@ -298,8 +298,9 @@ export const RuleFlip: React.FC<{ at: number; flipAt: number }> = ({ at, flipAt 
     <>
       <Card x={560} y={1165} w={860} h={640} at={at} style={{ rotate: "3deg", opacity: 0.55 }} />
       <Card x={525} y={1160} w={860} h={640} at={at + 0.05} style={{ rotate: "-2deg", opacity: 0.8 }} />
-      <Card x={540} y={1150} w={860} h={640} at={at + 0.1} style={{ perspective: 1400 }}>
-        <div style={{ position: "absolute", inset: 0, ...center, transform: `rotateX(${angle}deg)` }}>
+      <Card x={540} y={1150} w={860} h={640} at={at + 0.1}>
+        {/* flat flip (scaleY = cos angle): same look as a rotateX flip, but drawn reliably in every frame */}
+        <div style={{ position: "absolute", inset: 0, ...center, transform: `scaleY(${Math.abs(Math.cos((angle * Math.PI) / 180)).toFixed(4)})` }}>
           <Label color={COLORS.blue} size={420}>
             {first ? "1" : "2"}
           </Label>
@@ -470,8 +471,9 @@ export const CalendarFlip: React.FC<{ at: number; flips: number[] }> = ({ at, fl
   const W = 860;
   const H = 780;
   const page = (n: number, extra?: React.CSSProperties) => (
-    <div style={{ position: "absolute", left: 0, top: 0, width: W, height: H, borderRadius: 28, background: COLORS.card, overflow: "hidden", ...extra }}>
-      <div style={{ position: "absolute", left: 0, top: 0, width: W, height: 160, background: COLORS.ink, ...center }}>
+    // No overflow clipping here: rounded clipping inside an entering (blurred) card made Chrome skip the header in some frames.
+    <div style={{ position: "absolute", left: 0, top: 0, width: W, height: H, borderRadius: 28, background: COLORS.card, ...extra }}>
+      <div style={{ position: "absolute", left: 0, top: 0, width: W, height: 160, background: COLORS.ink, borderRadius: "28px 28px 0 0", ...center }}>
         <Label color={COLORS.card} size={80} style={{ direction: "rtl" }}>
           {`أسبوع ${n}`}
         </Label>
@@ -489,12 +491,13 @@ export const CalendarFlip: React.FC<{ at: number; flips: number[] }> = ({ at, fl
     </div>
   );
   return (
-    <Card x={540} y={1145} w={W} h={H} at={at} style={{ perspective: 1600 }}>
+    <Card x={540} y={1145} w={W} h={H} at={at}>
       {page(Math.min(4, done + 1 + (flipping >= 0 ? 1 : 0)))}
       {flipping >= 0
         ? page(done + 1, {
             transformOrigin: "50% 0%",
-            transform: `rotateX(${-100 * inOutCubic((s - flips[flipping]) / 0.35)}deg)`,
+            // flat page flip (scaleY = cos angle, gone past 90 deg): drawn reliably in every frame
+            transform: `scaleY(${Math.max(0, Math.cos((100 * inOutCubic((s - flips[flipping]) / 0.35) * Math.PI) / 180)).toFixed(4)})`,
             boxShadow: SHADOW,
           })
         : null}
@@ -592,7 +595,7 @@ const MiniPhone: React.FC<{ x: number; y: number; w: number; h: number; at: numb
   const done = doneP.visible ? doneP : null;
   return (
     <Pop x={x} y={y} w={w} h={h} at={at} style={{ background: COLORS.ink, borderRadius: 34, boxShadow: SHADOW }}>
-      <div style={{ position: "absolute", left: 12, top: 12, width: sw, height: sh, borderRadius: 24, background: COLORS.card, overflow: "hidden" }}>
+      <div style={{ position: "absolute", left: 12, top: 12, width: sw, height: sh, borderRadius: 24, background: COLORS.card }}>
         <Svg w={sw} h={sh}>
           <DrawPath d={polyD(pts)} length={polyLength(pts)} progress={p} color={COLORS.blue} width={STROKE * 1.5} />
           <rect x={24} y={sh - 54} width={sw - 48} height={30} rx={15} fill={COLORS.inkFaint} />
